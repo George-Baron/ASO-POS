@@ -1,0 +1,90 @@
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { TillRulesPage, SalesAccountsPage, TerminalsPage, DevicesPage, CashierPinsPage, ChartOfAccountsPage, FiscalPeriodsPage , InventoryAccountsPage, LoyaltyRulePage } from "./pages/tillSetup";
+import Layout from "./components/Layout";
+import RequirePermission from "./components/RequirePermission";
+import { AuthProvider, useAuth } from "./lib/auth";
+import Account from "./pages/Account";
+import AcceptInvite from "./pages/AcceptInvite";
+import Approvals from "./pages/Approvals";
+import Notifications from "./pages/Notifications";
+import Dashboard from "./pages/Dashboard";
+import Login from "./pages/Login";
+import TillPage from "./pos/TillPage";
+import MfaEnrol from "./pages/MfaEnrol";
+import SimpleList from "./pages/SimpleList";
+import AdjustmentsPage from "./pages/Adjustments";
+import { RolesPage, UsersPage } from "./pages/usersRoles";
+import ApprovalRulesPage from "./pages/approvalRules";
+import { BarcodesPage, BrandsPage, CategoriesPage, ProductsPage, StockMovesPage, StockOnHandPage, UnitsPage } from "./pages/inventory";
+import RefusedSalesPage from "./pages/RefusedSales";
+import ReturnsPage from "./pages/Returns";
+import { GoodsReceiptsPage, PurchaseOrdersPage, SuppliersPage } from "./pages/purchasing";
+import { PriceHistoryPage, PriceLevelsPage, PriceListsPage } from "./pages/pricing";
+import { BranchesPage, LocationsPage, WarehousesPage } from "./pages/setupPages";
+
+interface Audit { id: number; occurred_at: string; actor_email: string; action: string; object_type: string; object_id: string }
+
+function Gate() {
+  const { me, loading } = useAuth();
+  const { pathname } = useLocation();
+  if (pathname === "/accept-invite") return <AcceptInvite />; // public: reached from the invitation email
+  if (pathname === "/till") return <TillPage />; // device-token app: no web login, works with no internet
+  if (loading) return <div className="center muted">Loading…</div>;
+  if (!me) return <Login />;
+  if (me.mfa_enrolment_required) return <MfaEnrol />;
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="account" element={<Account />} />
+        <Route path="approvals" element={<RequirePermission perm="core.approval.view"><Approvals /></RequirePermission>} />
+        <Route path="stock" element={<RequirePermission perm="inventory.stock.view"><StockOnHandPage /></RequirePermission>} />
+        <Route path="stock-moves" element={<RequirePermission perm="inventory.stock.view"><StockMovesPage /></RequirePermission>} />
+        <Route path="adjustments" element={<RequirePermission perm="inventory.adjustment.view"><AdjustmentsPage /></RequirePermission>} />
+        <Route path="products" element={<RequirePermission perm="catalog.product.view"><ProductsPage /></RequirePermission>} />
+        <Route path="barcodes" element={<RequirePermission perm="catalog.product.view"><BarcodesPage /></RequirePermission>} />
+        <Route path="categories" element={<RequirePermission perm="catalog.category.view"><CategoriesPage /></RequirePermission>} />
+        <Route path="brands" element={<RequirePermission perm="catalog.category.view"><BrandsPage /></RequirePermission>} />
+        <Route path="units" element={<RequirePermission perm="catalog.category.view"><UnitsPage /></RequirePermission>} />
+        <Route path="price-levels" element={<RequirePermission perm="inventory.pricing.view"><PriceLevelsPage /></RequirePermission>} />
+        <Route path="price-lists" element={<RequirePermission perm="inventory.pricing.view"><PriceListsPage /></RequirePermission>} />
+        <Route path="price-history" element={<RequirePermission perm="inventory.pricing.view"><PriceHistoryPage /></RequirePermission>} />
+        <Route path="suppliers" element={<RequirePermission perm="purchasing.supplier.view"><SuppliersPage /></RequirePermission>} />
+        <Route path="purchase-orders" element={<RequirePermission perm="purchasing.order.view"><PurchaseOrdersPage /></RequirePermission>} />
+        <Route path="goods-receipts" element={<RequirePermission perm="purchasing.receipt.view"><GoodsReceiptsPage /></RequirePermission>} />
+        <Route path="refused-sales" element={<RequirePermission perm="sales.rejected.view"><RefusedSalesPage /></RequirePermission>} />
+        <Route path="returns" element={<RequirePermission perm="sales.refund.view"><ReturnsPage /></RequirePermission>} />
+        <Route path="loyalty-rule" element={<RequirePermission perm="customers.loyalty.manage"><LoyaltyRulePage /></RequirePermission>} />
+        <Route path="till-rules" element={<RequirePermission perm="sales.setup.manage"><TillRulesPage /></RequirePermission>} />
+        <Route path="sales-accounts" element={<RequirePermission perm="sales.setup.manage"><SalesAccountsPage /></RequirePermission>} />
+        <Route path="terminals" element={<RequirePermission perm="sales.terminal.view"><TerminalsPage /></RequirePermission>} />
+        <Route path="devices" element={<RequirePermission perm="sales.device.view"><DevicesPage /></RequirePermission>} />
+        <Route path="cashier-pins" element={<RequirePermission perm="sales.device.view"><CashierPinsPage /></RequirePermission>} />
+        <Route path="chart-of-accounts" element={<RequirePermission perm="accounting.account.view"><ChartOfAccountsPage /></RequirePermission>} />
+        <Route path="fiscal-periods" element={<RequirePermission perm="accounting.period.view"><FiscalPeriodsPage /></RequirePermission>} />
+        <Route path="approval-rules" element={<RequirePermission perm="core.approvalpolicy.view"><ApprovalRulesPage /></RequirePermission>} />
+        <Route path="inventory-accounts" element={<RequirePermission perm="inventory.setup.manage"><InventoryAccountsPage /></RequirePermission>} />
+        <Route path="users" element={<RequirePermission perm="core.user.view"><UsersPage /></RequirePermission>} />
+        <Route path="roles" element={<RequirePermission perm="core.role.view"><RolesPage /></RequirePermission>} />
+        <Route path="branches" element={<RequirePermission perm="core.branch.view"><BranchesPage /></RequirePermission>} />
+        <Route path="warehouses" element={<RequirePermission perm="core.warehouse.view"><WarehousesPage /></RequirePermission>} />
+        <Route path="locations" element={<RequirePermission perm="core.location.view"><LocationsPage /></RequirePermission>} />
+        <Route path="audit" element={<RequirePermission perm="core.audit.view"><SimpleList<Audit> title="Audit trail" path="/audit-events/" columns={[
+          { header: "When", cell: (r) => new Date(r.occurred_at).toLocaleString() }, { header: "Who", cell: (r) => r.actor_email || "system" },
+          { header: "Action", cell: (r) => r.action }, { header: "Object", cell: (r) => `${r.object_type} ${r.object_id}` }]} /></RequirePermission>} />
+        <Route path="*" element={<div className="card"><h1>Page not found</h1></div>} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

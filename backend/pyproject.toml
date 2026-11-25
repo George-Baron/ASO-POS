@@ -1,0 +1,189 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+python_files = ["test_*.py"]
+addopts = "-q -p no:cacheprovider"
+testpaths = ["apps"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B904", "E501"]  # E501: line length is left to the formatter
+
+[tool.ruff.lint.per-file-ignores]
+"config/settings_test.py" = ["F403", "F405"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = false
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
+
+# ---------------------------------------------------------------------------
+# Module boundary contracts (architecture §3.1). CI runs `lint-imports`.
+# ---------------------------------------------------------------------------
+[tool.importlinter]
+root_packages = ["apps"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Core layers: api > services > selectors > models"
+type = "layers"
+layers = [
+    "apps.core.api",
+    "apps.core.services",
+    "apps.core.selectors",
+    "apps.core.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Models must not depend on the REST framework"
+type = "forbidden"
+source_modules = ["apps.core.models"]
+forbidden_modules = ["rest_framework"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Services must not depend on the API layer"
+type = "forbidden"
+source_modules = ["apps.core.services", "apps.core.selectors", "apps.core.models"]
+forbidden_modules = ["apps.core.api"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Catalog layers: api > services > selectors > models"
+type = "layers"
+layers = [
+    "apps.catalog.api",
+    "apps.catalog.services",
+    "apps.catalog.selectors",
+    "apps.catalog.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core never depends on business modules"
+type = "forbidden"
+source_modules = ["apps.core"]
+forbidden_modules = ["apps.catalog", "apps.inventory", "apps.accounting", "apps.sales", "apps.customers"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Inventory layers: api > services > selectors > models"
+type = "layers"
+layers = [
+    "apps.inventory.api",
+    "apps.inventory.services",
+    "apps.inventory.selectors",
+    "apps.inventory.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Inventory and catalog never depend on each other's models or api"
+type = "forbidden"
+source_modules = ["apps.inventory.services", "apps.inventory.api", "apps.inventory.selectors"]
+forbidden_modules = ["apps.catalog.models", "apps.catalog.services", "apps.catalog.api"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Accounting layers: api > services > selectors > models"
+type = "layers"
+layers = [
+    "apps.accounting.api",
+    "apps.accounting.services",
+    "apps.accounting.selectors",
+    "apps.accounting.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Accounting never depends on other business modules"
+type = "forbidden"
+source_modules = ["apps.accounting"]
+forbidden_modules = ["apps.catalog", "apps.inventory"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Sales layers: api > services > selectors > models"
+type = "layers"
+layers = [
+    "apps.sales.api",
+    "apps.sales.services",
+    "apps.sales.selectors",
+    "apps.sales.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Catalog, inventory and accounting never depend on sales"
+type = "forbidden"
+source_modules = ["apps.catalog", "apps.inventory", "apps.accounting"]
+forbidden_modules = ["apps.sales", "apps.customers", "apps.purchasing"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Purchasing layers: api > services > selectors > models"
+type = "layers"
+layers = [
+    "apps.purchasing.api",
+    "apps.purchasing.services",
+    "apps.purchasing.selectors",
+    "apps.purchasing.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core, sales and customers never depend on purchasing; purchasing never depends on sales or customers"
+type = "forbidden"
+source_modules = ["apps.core", "apps.sales", "apps.customers", "apps.purchasing"]
+forbidden_modules = ["apps.purchasing", "apps.sales", "apps.customers"]
+ignore_imports = [
+    "apps.purchasing.** -> apps.purchasing.**",
+    "apps.sales.** -> apps.sales.**",
+    "apps.customers.** -> apps.customers.**",
+    # The till downloads its customer list through the device endpoint, which lives with the device login in sales.
+    "apps.sales.api.views -> apps.customers.services.loyalty_rule",
+    # The one test that proves a till sale earns and a void takes back, across both modules.
+    "apps.sales.tests.test_loyalty_checkout -> apps.customers.**",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Customers layers: api > services > selectors > models"
+type = "layers"
+layers = [
+    "apps.customers.api",
+    "apps.customers.services",
+    "apps.customers.selectors",
+    "apps.customers.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Customers never depend on other business modules"
+type = "forbidden"
+source_modules = ["apps.customers"]
+forbidden_modules = ["apps.catalog", "apps.inventory", "apps.accounting", "apps.sales"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Pricing layers: api > services > selectors > models"
+type = "layers"
+layers = [
+    "apps.inventory.pricing.api",
+    "apps.inventory.pricing.services",
+    "apps.inventory.pricing.selectors",
+    "apps.inventory.pricing.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Other modules reach pricing only through pricing.lookup"
+type = "forbidden"
+source_modules = ["apps.sales", "apps.customers", "apps.accounting", "apps.catalog", "apps.core"]
+forbidden_modules = [
+    "apps.inventory.pricing.models",
+    "apps.inventory.pricing.services",
+    "apps.inventory.pricing.selectors",
+    "apps.inventory.pricing.api",
+]
+allow_indirect_imports = true

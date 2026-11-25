@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# One-time setup, safe to run again. Creates the Python environment, installs packages, creates the database and its
+# tables, installs the web app's packages, and (first time only) creates the company and the first administrator.
+#
+# Optional settings (environment variables): ASO_DB_HOST (localhost), ASO_DB_PORT (5432), ASO_DB_NAME (aso), ASO_DB_USER (aso),
+# PGUSER (postgres) and PGPASSWORD (the PostgreSQL administrator's password; asked for if not set), ASO_SKIP_BOOTSTRAP=1.
+. "$(dirname "$0")/_common.sh"
+
+DB_HOST="${ASO_DB_HOST:-localhost}"; DB_PORT="${ASO_DB_PORT:-5432}"; DB_NAME="${ASO_DB_NAME:-aso}"; DB_USER="${ASO_DB_USER:-aso}"
+ADMIN_USER="${PGUSER:-postgres}"
+
+say "Checking what is installed"
+PY="$(py_bin)"; ok "Python: $($PY --version)"
+need node "Install Node.js 22 LTS from https://nodejs.org/ and run this again."; ok "Node: $(node --version)"
+need npm "npm comes with Node.js. Reinstall Node.js from https://nodejs.org/."
+need psql "PostgreSQL not found: install PostgreSQL 16 from https://www.postgresql.org/download/ (remember the password you set for the postgres user) and make sure psql is on your PATH."
+ok "PostgreSQL client: $(psql --version)"
+
+say "Python environment and packages (this takes a few minutes the first time)"
+[ -d "$VENV" ] || "$PY" -m venv "$VENV"
+"$VENV/bin/python" -m pip install --quiet --upgrade pip
+"$VENV/bin/python" -m pip install --quiet -r "$BACKEND/requirements-dev.txt" || fail "Installing Python packages failed. Check your internet connection and read the lines above."
+ok "Python packages installed"
+
+say "Web app packages"
+( cd "$FRONTEND" && npm install --no-audit --no-fund --loglevel=error ) || fail "npm install failed. Check your internet connection and read the lines above."
+ok "Web app packages installed"
+
+ENV_FILE="$BACKEND/.env"
+if [ -f "$ENV_FILE" ]; then
+  say "Using the existing settings file ($ENV_FILE)"
+else
+  say "Creating the settings file ($ENV_FILE)"
+  if [ -z "${PGPASSWORD:-}" ]; then read -r -s -p "Password of the PostgreSQL '$ADMIN_USER' user (typing is hidden): " PGPASSWORD; echo; export PGPASSWORD; fi
+  APP_PASSWORD="$("$VENV/bin/python" -c 'import secrets;print(secrets.token_urlsafe(24))')"
+  SECRET="$("$VENV/bin/python" -c 'import secrets;print(secrets.token_urlsafe(64))')"
+  MFAKEY="$("$VENV/bin/python" -c 'from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())')"
+
+  say "Creating the database"
+  PSQL=(psql -h "$DB_HOST" -p "$DB_PORT" -U "$ADMIN_USER" -v ON_ERROR_STOP=1 -tA)
+  "${PSQL[@]}" -d postgres -c "select 1" >/dev/null 2>&1 || fail "Could not sign in to PostgreSQL at $DB_HOST:$DB_PORT as '$ADMIN_USER'. Check that PostgreSQL is running and the password is right (set ASO_DB_PORT if it is not 5432)."
+  if [ "$("${PSQL[@]}" -d postgres -c "select 1 from pg_roles where rolname='$DB_USER'")" = "1" ]; then
+    fail "A PostgreSQL user named '$DB_USER' already exists but there is no settings file. Set ASO_DB_USER to a different name, or create $ENV_FILE yourself (see .env.example)."
+  fi
+  "${PSQL[@]}" -d postgres -c "create role \"$DB_USER\" login createdb password '$APP_PASSWORD'" >/dev/null
+  "${PSQL[@]}" -d postgres -c "create database \"$DB_NAME\" owner \"$DB_USER\"" >/dev/null || fail "Could not create the database '$DB_NAME' (it may already exist). Set ASO_DB_NAME to a different name."
+  umask 077
+  cat > "$ENV_FILE" <<ENVEOF
+# Written by scripts/setup. Never commit this file.
+DJANGO_ENV=dev
+SECRET_KEY=$SECRET
+MFA_ENCRYPTION_KEY=$MFAKEY
+DATABASE_URL=postgres://$DB_USER:$APP_PASSWORD@$DB_HOST:$DB_PORT/$DB_NAME
+TEST_DATABASE_URL=postgres://$DB_USER:$APP_PASSWORD@$DB_HOST:$DB_PORT/$DB_NAME
+FRONTEND_URL=http://localhost:5173
+CSRF_TRUSTED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+ENVEOF
+  ok "Settings file written; the database and its user were created"
+  unset PGPASSWORD
+fi
+
+say "Creating the database tables"
+( cd "$BACKEND" && "$VENV/bin/python" manage.py migrate --noinput ) || fail "Creating the tables failed. Read the lines above."
+ok "database ready"
+
+if [ "${ASO_SKIP_BOOTSTRAP:-}" != "1" ] && [ "$(cd "$BACKEND" && "$VENV/bin/python" manage.py shell -c 'from apps.core.models import Company; print(Company.objects.unscoped().count())' 2>/dev/null | tail -1)" = "0" ]; then
+  say "Creating your company and the first administrator"
+  read -r -p "Organisation name (for example: Aso): " ORG
+  read -r -p "Company code, short and no spaces (for example: ASO): " CCODE
+  read -r -p "Company legal name (for example: Aso Retail Ltd): " CNAME
+  read -r -p "Currency code [NGN]: " CUR; CUR="${CUR:-NGN}"
+  read -r -p "Administrator email: " AEMAIL
+  while :; do
+    read -r -s -p "Administrator password (at least 12 characters, hidden): " AP; echo
+    [ "${#AP}" -ge 12 ] && break; echo "    Too short; try again."
+  done
+  printf '%s\n' "$AP" | ( cd "$BACKEND" && "$VENV/bin/python" manage.py bootstrap_org --organisation "$ORG" --company-code "$CCODE" --company-name "$CNAME" --admin-email "$AEMAIL" --currency "$CUR" --password-stdin ) || fail "Creating the administrator failed. Read the lines above."
+fi
+
+say "Done"
+echo "    Next: run  scripts/dev  and open the web address it prints."

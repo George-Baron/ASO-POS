@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Starts the API and the web app together. Leave it running; press Ctrl+C to stop both.
+. "$(dirname "$0")/_common.sh"
+activate
+[ -f "$BACKEND/.env" ] || fail "No settings file. Run scripts/setup first."
+[ -d "$FRONTEND/node_modules" ] || fail "Web app packages are missing. Run scripts/setup first."
+
+API_PORT="${ASO_API_PORT:-8000}"
+( cd "$BACKEND" && python manage.py runserver "127.0.0.1:$API_PORT" --noreload ) & API_PID=$!
+( cd "$FRONTEND" && npm run dev -- --host 127.0.0.1 --strictPort ) & WEB_PID=$!
+trap 'kill $API_PID $WEB_PID 2>/dev/null || true; wait 2>/dev/null || true' INT TERM EXIT
+
+say "Waiting for both to start"
+code() { curl -s -o /dev/null -w '%{http_code}' "$1" 2>/dev/null || true; }
+for i in $(seq 1 90); do
+  A="$(code "http://127.0.0.1:$API_PORT/api/v1/auth/me/")"; W="$(code "http://127.0.0.1:5173/")"
+  case "$A" in 200|401|403) [ "$W" = "200" ] && break;; esac
+  kill -0 $API_PID 2>/dev/null || fail "The API stopped. Read the lines above."
+  kill -0 $WEB_PID 2>/dev/null || fail "The web app stopped. Read the lines above (is port 5173 already in use?)."
+  sleep 1
+done
+echo
+echo "    Web app:  http://localhost:5173      <- open this in Chrome or Edge"
+echo "    API:      http://localhost:$API_PORT"
+echo "    Till:     http://localhost:5173/till"
+echo "    Press Ctrl+C to stop."
+wait
