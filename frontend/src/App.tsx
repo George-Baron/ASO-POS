@@ -1,3 +1,4 @@
+import { CustomerLoyaltyPage, CustomersPage } from "./pages/customers";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { TillRulesPage, SalesAccountsPage, TerminalsPage, DevicesPage, CashierPinsPage, ChartOfAccountsPage, FiscalPeriodsPage , InventoryAccountsPage, LoyaltyRulePage } from "./pages/tillSetup";
 import Layout from "./components/Layout";
@@ -55,6 +56,8 @@ function Gate() {
         <Route path="goods-receipts" element={<RequirePermission perm="purchasing.receipt.view"><GoodsReceiptsPage /></RequirePermission>} />
         <Route path="refused-sales" element={<RequirePermission perm="sales.rejected.view"><RefusedSalesPage /></RequirePermission>} />
         <Route path="returns" element={<RequirePermission perm="sales.refund.view"><ReturnsPage /></RequirePermission>} />
+        <Route path="customers" element={<RequirePermission perm="customers.customer.view"><CustomersPage /></RequirePermission>} />
+        <Route path="customers/:id/loyalty" element={<RequirePermission perm="customers.customer.view"><CustomerLoyaltyPage /></RequirePermission>} />
         <Route path="loyalty-rule" element={<RequirePermission perm="customers.loyalty.manage"><LoyaltyRulePage /></RequirePermission>} />
         <Route path="till-rules" element={<RequirePermission perm="sales.setup.manage"><TillRulesPage /></RequirePermission>} />
         <Route path="sales-accounts" element={<RequirePermission perm="sales.setup.manage"><SalesAccountsPage /></RequirePermission>} />
