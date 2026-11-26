@@ -1,7 +1,8 @@
-from django.urls import include, path
+from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.core.api.health import health, ready
+from config.spa import spa
 
 urlpatterns = [
     path("health/", health),
@@ -15,4 +16,5 @@ urlpatterns = [
     path("api/v1/", include("apps.customers.api.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
+    re_path(r"^(?!api/|health|ready|static/)(?P<path>.*)$", spa),
 ]

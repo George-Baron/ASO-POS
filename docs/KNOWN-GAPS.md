@@ -183,3 +183,4 @@ Honest list of what is **not** done or **not verified**. Each item says what exi
 148. Approval ladder: the Approval rules quick start can now make two levels (a first role for everything, a second role also needed from an amount you type). No amount is assumed. It is a starting point, to be edited.
 149. Card and bank: no provider is connected; the cashier types the approval code or reference. Paystack Terminal is the shortlisted option if you later want push-to-terminal; nothing is built.
 150. The accountant's chart-of-accounts review is still not done; it needs a named person to sign off.
+151. Render and Supabase deployment files are written but have never been run on real services. The first deploy is the test. Free-plan sleep, no separate worker, no email service and no point-in-time database backup are listed in docs/DEPLOY-RENDER-SUPABASE.md.

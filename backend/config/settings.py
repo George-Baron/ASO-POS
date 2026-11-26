@@ -49,6 +49,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # serves the built till/office app (and /static) from the same address as the API
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -75,6 +76,8 @@ DATABASES = {
 # Transactions are explicit: every writing service is @transaction.atomic. ATOMIC_REQUESTS is off so
 # failed-login counters and audit rows persist and DRF error handling cannot poison a surrounding transaction.
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
+# A pooled database (Supabase's pooler) needs these two set to match its mode; harmless otherwise.
+DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = env.bool("DB_DISABLE_SERVER_SIDE_CURSORS", default=False)
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -100,6 +103,11 @@ TIME_ZONE = "Africa/Lagos"
 USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# The built frontend (npm run build). When it exists the API serves it too, so one address and one cookie domain cover both.
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+if FRONTEND_DIST.is_dir():
+    WHITENOISE_ROOT = FRONTEND_DIST
+    WHITENOISE_INDEX_FILE = True
 
 # --- Sessions / cookies / transport ---------------------------------------
 SESSION_COOKIE_AGE = env.int("SESSION_COOKIE_AGE", default=60 * 60 * 12)
