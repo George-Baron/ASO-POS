@@ -215,6 +215,9 @@ def reverse_receipt(*, actor, receipt: GoodsReceipt, reason: str) -> GoodsReceip
         GoodsReceipt.objects.unscoped().select_for_update().get(pk=receipt.pk)  # serialise concurrent reversals
         if GoodsReceiptReversal.objects.unscoped().filter(receipt=receipt).exists():
             raise Conflict("This receipt has already been reversed.", code="already_reversed")
+        from apps.purchasing.services.bills import billed_quantity
+        if any(billed_quantity(rl.pk) > 0 for rl in GoodsReceiptLine.objects.unscoped().filter(receipt=receipt)):
+            raise Conflict("This receipt has been billed. Reverse the supplier bill first.", code="receipt_billed")
         po = receipt.purchase_order
         if po is not None and PurchaseOrder.objects.unscoped().get(pk=po.pk).status == "completed":
             raise Conflict("The order is closed, so its receipts can no longer be reversed.", code="order_closed")

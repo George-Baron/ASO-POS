@@ -11,9 +11,15 @@ from apps.purchasing.models import PurchasingAccounts
 SETUP = "purchasing.setup.manage"
 
 
-def set_purchasing_accounts(*, actor, company: Company, inventory: Account, grni: Account) -> PurchasingAccounts:
+def set_purchasing_accounts(*, actor, company: Company, inventory: Account, grni: Account, payable: Account | None = None,
+                            price_variance: Account | None = None) -> PurchasingAccounts:
     rbac.require_perm(actor, SETUP, company.pk)
-    for role, a, kind in (("inventory", inventory, "asset"), ("grni", grni, "liability")):
+    checks = [("inventory", inventory, "asset"), ("grni", grni, "liability")]
+    if payable is not None:
+        checks.append(("payable", payable, "liability"))
+    if price_variance is not None:
+        checks.append(("price_variance", price_variance, "expense"))
+    for role, a, kind in checks:
         if a.company_id != company.pk:
             raise ValidationFailure(f"{role}: account belongs to a different company.", code="account_company_mismatch")
         if a.type != kind:
@@ -24,7 +30,7 @@ def set_purchasing_accounts(*, actor, company: Company, inventory: Account, grni
         row = PurchasingAccounts.objects.unscoped().filter(company=company).first()
         before = audit.snapshot(row) if row else None
         row = row or PurchasingAccounts(company=company)
-        row.inventory, row.grni = inventory, grni
+        row.inventory, row.grni, row.payable, row.price_variance = inventory, grni, payable, price_variance
         row.save()
         audit.record(action="purchasing.accounts.set", actor=actor, obj=row, before=before, after=audit.snapshot(row))
     return row

@@ -149,19 +149,19 @@ export function PurchaseOrdersPage() {
 }
 
 // --- goods receipts --------------------------------------------------------------------------------------
-interface RLine { line_no: number; sku: string; quantity: string; unit_cost: string; ordered_unit_cost: string | null; batch_number: string | null }
+interface RLine { id?: number; billed?: string; line_no: number; sku: string; quantity: string; unit_cost: string; ordered_unit_cost: string | null; batch_number: string | null }
 interface Receipt { id: number; reference: string; supplier_name: string; order_reference: string | null; received_at: string; total_value: string; reversed: boolean; supplier_ref: string; lines: RLine[] }
 interface RDraft { variant: VariantOption | null; sku: string; due?: string; qty: string; cost: string; batch: string; expiry: string; trackBatches: boolean; trackExpiry: boolean; fromOrder: boolean }
 interface Acct { id: number; code: string; name: string; type: string; is_postable: boolean; is_active: boolean }
 
 function AccountsPanel({ company }: { company: number }) {
   const accts = useList<Acct>(`/accounting/accounts/?company=${company}`);
-  const [inv, setInv] = useState(""), [grni, setGrni] = useState(""), [msg, setMsg] = useState("");
-  useEffect(() => { api<{ inventory: number | null; grni: number | null }>(`/purchasing/accounts/?company=${company}`).then((a) => { setInv((x) => x || (a.inventory ? String(a.inventory) : "")); setGrni((x) => x || (a.grni ? String(a.grni) : "")); }).catch(() => {}); }, [company]);
+  const [inv, setInv] = useState(""), [grni, setGrni] = useState(""), [payable, setPayable] = useState(""), [variance, setVariance] = useState(""), [msg, setMsg] = useState("");
+  useEffect(() => { api<{ inventory: number | null; grni: number | null; payable?: number | null; price_variance?: number | null }>(`/purchasing/accounts/?company=${company}`).then((a) => { setPayable((x) => x || (a.payable ? String(a.payable) : "")); setVariance((x) => x || (a.price_variance ? String(a.price_variance) : "")); setInv((x) => x || (a.inventory ? String(a.inventory) : "")); setGrni((x) => x || (a.grni ? String(a.grni) : "")); }).catch(() => {}); }, [company]);
   const pick = (type: string) => accts.rows.filter((a) => a.type === type && a.is_postable && a.is_active);
   async function save(e: FormEvent) {
     e.preventDefault(); setMsg("");
-    try { await api("/purchasing/accounts/", { method: "PUT", json: { company, inventory: Number(inv), grni: Number(grni) } }); setMsg("Saved."); } catch (x) { setMsg(errorText(x)); }
+    try { await api("/purchasing/accounts/", { method: "PUT", json: { company, inventory: Number(inv), grni: Number(grni), payable: payable ? Number(payable) : null, price_variance: variance ? Number(variance) : null } }); setMsg("Saved."); } catch (x) { setMsg(errorText(x)); }
   }
   return (
     <form className="card" onSubmit={save} aria-label="Purchasing accounts" style={{ margin: "16px 0" }}>
@@ -170,6 +170,8 @@ function AccountsPanel({ company }: { company: number }) {
       <div className="grid">
         <div><label htmlFor="pa-inv">Inventory account (asset)</label><select id="pa-inv" required value={inv} onChange={(e) => setInv(e.target.value)}><option value="">Select…</option>{pick("asset").map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
         <div><label htmlFor="pa-grni">Goods received, not invoiced (liability)</label><select id="pa-grni" required value={grni} onChange={(e) => setGrni(e.target.value)}><option value="">Select…</option>{pick("liability").map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
+        <div><label htmlFor="pa-pay">Accounts payable, what we owe suppliers (liability)</label><select id="pa-pay" value={payable} onChange={(e) => setPayable(e.target.value)}><option value="">Not set (bills disabled)</option>{pick("liability").map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
+        <div><label htmlFor="pa-var">Purchase price variance (expense)</label><select id="pa-var" value={variance} onChange={(e) => setVariance(e.target.value)}><option value="">Not set (a bill price must match the receipt)</option>{pick("expense").map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
       </div>
       {msg && <p role="status" className={msg === "Saved." ? "muted" : "error"}>{msg}</p>}
       <p><button type="submit">Save accounts</button></p>

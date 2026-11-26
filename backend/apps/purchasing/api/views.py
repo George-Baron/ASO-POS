@@ -18,7 +18,11 @@ from apps.purchasing.models import (
     PurchaseOrderLine,
     PurchasingAccounts,
     Supplier,
+    SupplierBill,
+    SupplierBillLine,
+    SupplierPayment,
 )
+from apps.purchasing.services import bills as bill_svc
 from apps.purchasing.services import orders as order_svc
 from apps.purchasing.services import receiving as receipt_svc
 from apps.purchasing.services import setup as setup_svc
@@ -196,7 +200,8 @@ class PurchasingAccountsView(APIView):
         company_id = int(request.query_params.get("company", 0) or 0)
         rbac.require_company_perm(request.user, "purchasing.setup.manage", company_id)
         row = PurchasingAccounts.objects.unscoped().filter(company_id=company_id).first()
-        return Response({"company": company_id, "inventory": row.inventory_id if row else None, "grni": row.grni_id if row else None})
+        return Response({"company": company_id, "inventory": row.inventory_id if row else None, "grni": row.grni_id if row else None,
+                         "payable": row.payable_id if row else None, "price_variance": row.price_variance_id if row else None})
 
     @extend_schema(request=s.AccountsSerializer, responses={200: OpenApiTypes.OBJECT})
     def put(self, request):
@@ -208,5 +213,110 @@ class PurchasingAccountsView(APIView):
         grni = Account.objects.unscoped().filter(pk=d["grni"], company=company).first()
         if inv is None or grni is None:
             raise ValidationFailure("Unknown account.", code="unknown_account")
-        row = setup_svc.set_purchasing_accounts(actor=request.user, company=company, inventory=inv, grni=grni)
-        return Response({"company": company.pk, "inventory": row.inventory_id, "grni": row.grni_id})
+        extra = {}
+        for field in ("payable", "price_variance"):
+            if d[field] is not None:
+                extra[field] = Account.objects.unscoped().filter(pk=d[field], company=company).first()
+                if extra[field] is None:
+                    raise ValidationFailure("Unknown account.", code="unknown_account")
+        row = setup_svc.set_purchasing_accounts(actor=request.user, company=company, inventory=inv, grni=grni, **extra)
+        return Response({"company": company.pk, "inventory": row.inventory_id, "grni": row.grni_id, "payable": row.payable_id,
+                         "price_variance": row.price_variance_id})
+
+
+class BillViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, ScopedViewSet):
+    model, serializer_class = SupplierBill, s.BillSerializer
+    http_method_names = ["get", "post", "head", "options"]
+    permission_map = {"list": "purchasing.bill.view", "retrieve": "purchasing.bill.view", "create": "purchasing.bill.create",
+                      "reverse": "purchasing.bill.reverse", "aging": "purchasing.bill.view"}
+
+    def get_queryset(self):
+        u = self.request.user
+        lines = SupplierBillLine.objects.for_user(u).select_related("variant", "receipt_line__receipt").order_by("line_no")
+        qs = (SupplierBill.objects.for_user(u).select_related("supplier", "reversal")
+              .prefetch_related(Prefetch("lines", queryset=lines)).order_by("-invoice_date", "-pk"))
+        if sup := self.request.query_params.get("supplier"):
+            qs = qs.filter(supplier_id=sup)
+        return qs
+
+    @extend_schema(request=s.BillCreateSerializer, responses={201: s.BillSerializer, 200: s.BillSerializer})
+    def create(self, request, *args, **kwargs):
+        body = s.BillCreateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        company, branch = _scope(request, d["company"], d["branch"])
+        sup = Supplier.objects.for_user(request.user).filter(pk=d["supplier"], company_id=company.pk).first()
+        if sup is None:
+            raise ValidationFailure("Unknown supplier.", code="unknown_scope")
+        before = SupplierBill.objects.unscoped().filter(company_id=company.pk, client_key=d["client_key"].strip()).exists()
+        b = bill_svc.create_bill(actor=request.user, company=company, branch=branch, supplier=sup, supplier_invoice_no=d["supplier_invoice_no"],
+                                 invoice_date=d["invoice_date"], client_key=d["client_key"], memo=d["memo"],
+                                 lines=[bill_svc.BillLineIn(x["receipt_line"], x["quantity"], x["unit_cost"]) for x in d["lines"]])
+        return Response(s.BillSerializer(self.get_queryset().get(pk=b.pk)).data, status=status.HTTP_200_OK if before else status.HTTP_201_CREATED)
+
+    @extend_schema(request=s.PurchasingReasonSerializer, responses={200: s.BillSerializer})
+    @action(detail=True, methods=["post"])
+    def reverse(self, request, pk=None):
+        body = s.PurchasingReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        b = self.get_object()
+        bill_svc.reverse_bill(actor=request.user, bill=b, reason=body.validated_data["reason"])
+        return Response(s.BillSerializer(self.get_queryset().get(pk=b.pk)).data)
+
+    @extend_schema(parameters=[OpenApiParameter("as_of", OpenApiTypes.DATE)], responses={200: OpenApiTypes.OBJECT})
+    @action(detail=False, methods=["get"])
+    def aging(self, request):
+        """What we owe, by how late it is. Buckets: not yet due, 1-30, 31-60, 61-90 and over 90 days past due."""
+        from datetime import date as _date
+        as_of = _date.fromisoformat(request.query_params.get("as_of") or _date.today().isoformat())
+        buckets = {"current": 0, "1_30": 0, "31_60": 0, "61_90": 0, "over_90": 0}
+        rows = []
+        from decimal import Decimal
+        for b in self.get_queryset().filter(reversal__isnull=True):
+            owing = b.total - bill_svc.paid_amount(b.pk)
+            if owing <= 0:
+                continue
+            late = (as_of - b.due_date).days
+            key = "current" if late <= 0 else "1_30" if late <= 30 else "31_60" if late <= 60 else "61_90" if late <= 90 else "over_90"
+            buckets[key] = Decimal(buckets[key]) + owing
+            rows.append({"bill": b.pk, "reference": b.reference, "supplier": b.supplier_id, "supplier_name": b.supplier.name,
+                         "due_date": b.due_date, "days_late": max(late, 0), "outstanding": str(owing)})
+        return Response({"as_of": as_of, "buckets": {k: str(Decimal(v)) for k, v in buckets.items()}, "total": str(sum((Decimal(v) for v in buckets.values()), Decimal(0))), "bills": rows})
+
+
+class PaymentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, ScopedViewSet):
+    model, serializer_class = SupplierPayment, s.PaymentSerializer
+    http_method_names = ["get", "post", "head", "options"]
+    permission_map = {"list": "purchasing.bill.view", "retrieve": "purchasing.bill.view", "create": "purchasing.payment.create",
+                      "reverse": "purchasing.payment.reverse"}
+
+    def get_queryset(self):
+        qs = SupplierPayment.objects.for_user(self.request.user).select_related("bill__supplier", "reversal").order_by("-paid_at", "-pk")
+        if b := self.request.query_params.get("bill"):
+            qs = qs.filter(bill_id=b)
+        return qs
+
+    @extend_schema(request=s.PaymentCreateSerializer, responses={201: s.PaymentSerializer, 200: s.PaymentSerializer})
+    def create(self, request, *args, **kwargs):
+        body = s.PaymentCreateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        bill = SupplierBill.objects.for_user(request.user).filter(pk=d["bill"]).first()
+        if bill is None:
+            raise ValidationFailure("Unknown bill.", code="unknown_bill")
+        acct = Account.objects.unscoped().filter(pk=d["paid_from"], company_id=bill.company_id).first()
+        if acct is None:
+            raise ValidationFailure("Unknown account.", code="unknown_account")
+        before = SupplierPayment.objects.unscoped().filter(company_id=bill.company_id, client_key=d["client_key"].strip()).exists()
+        p = bill_svc.pay_bill(actor=request.user, bill=bill, paid_from=acct, amount=d["amount"], paid_at=d["paid_at"], client_key=d["client_key"],
+                              payment_ref=d["payment_ref"])
+        return Response(s.PaymentSerializer(self.get_queryset().get(pk=p.pk)).data, status=status.HTTP_200_OK if before else status.HTTP_201_CREATED)
+
+    @extend_schema(request=s.PurchasingReasonSerializer, responses={200: s.PaymentSerializer})
+    @action(detail=True, methods=["post"])
+    def reverse(self, request, pk=None):
+        body = s.PurchasingReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        p = self.get_object()
+        bill_svc.reverse_payment(actor=request.user, payment=p, reason=body.validated_data["reason"])
+        return Response(s.PaymentSerializer(self.get_queryset().get(pk=p.pk)).data)

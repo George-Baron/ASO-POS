@@ -1,3 +1,4 @@
+import { SupplierBillsPage } from "./pages/bills";
 import { CustomerLoyaltyPage, CustomersPage } from "./pages/customers";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { TillRulesPage, SalesAccountsPage, TerminalsPage, DevicesPage, CashierPinsPage, ChartOfAccountsPage, FiscalPeriodsPage , InventoryAccountsPage, LoyaltyRulePage } from "./pages/tillSetup";
@@ -51,6 +52,7 @@ function Gate() {
         <Route path="price-levels" element={<RequirePermission perm="inventory.pricing.view"><PriceLevelsPage /></RequirePermission>} />
         <Route path="price-lists" element={<RequirePermission perm="inventory.pricing.view"><PriceListsPage /></RequirePermission>} />
         <Route path="price-history" element={<RequirePermission perm="inventory.pricing.view"><PriceHistoryPage /></RequirePermission>} />
+        <Route path="supplier-bills" element={<RequirePermission perm="purchasing.bill.view"><SupplierBillsPage /></RequirePermission>} />
         <Route path="suppliers" element={<RequirePermission perm="purchasing.supplier.view"><SuppliersPage /></RequirePermission>} />
         <Route path="purchase-orders" element={<RequirePermission perm="purchasing.order.view"><PurchaseOrdersPage /></RequirePermission>} />
         <Route path="goods-receipts" element={<RequirePermission perm="purchasing.receipt.view"><GoodsReceiptsPage /></RequirePermission>} />

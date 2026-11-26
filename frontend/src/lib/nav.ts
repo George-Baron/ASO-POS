@@ -23,6 +23,7 @@ export const NAV: NavItem[] = [
   { to: "/units", label: "Units", permission: "catalog.category.view", group: "Catalogue" },
   { to: "/suppliers", label: "Suppliers", permission: "purchasing.supplier.view", group: "Purchasing" },
   { to: "/purchase-orders", label: "Purchase orders", permission: "purchasing.order.view", group: "Purchasing" },
+  { to: "/supplier-bills", label: "Supplier bills", permission: "purchasing.bill.view", group: "Purchasing" },
   { to: "/goods-receipts", label: "Goods receipts", permission: "purchasing.receipt.view", group: "Purchasing" },
   { to: "/returns", label: "Returns and refunds", permission: "sales.refund.view", group: "Sales" },
   { to: "/refused-sales", label: "Refused till sales", permission: "sales.rejected.view", group: "Sales" },

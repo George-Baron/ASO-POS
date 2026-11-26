@@ -63,8 +63,10 @@ DEFAULT_ROLES = {
         "requires_mfa": False,
     },
     "Finance Manager": {
-        "description": "Approves price changes and publishes approved price lists.",
-        "permissions": VIEW_ALL + ["inventory.pricing.view", "inventory.pricing.publish", "core.approval.decide"],
+        "description": "Approves price changes, publishes approved price lists, and enters and pays supplier bills.",
+        "permissions": VIEW_ALL + ["inventory.pricing.view", "inventory.pricing.publish", "core.approval.decide",
+                                   "purchasing.supplier.view", "purchasing.receipt.view", "purchasing.bill.view", "purchasing.bill.create",
+                                   "purchasing.payment.create"],
         "requires_mfa": True,
     },
     "Managing Director": {

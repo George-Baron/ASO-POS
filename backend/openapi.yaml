@@ -3466,6 +3466,141 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/purchasing/bills/:
+    get:
+      operationId: v1_purchasing_bills_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBillList'
+          description: ''
+    post:
+      operationId: v1_purchasing_bills_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BillCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BillCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/purchasing/bills/{id}/:
+    get:
+      operationId: v1_purchasing_bills_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this supplier bill.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/purchasing/bills/{id}/reverse/:
+    post:
+      operationId: v1_purchasing_bills_reverse_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this supplier bill.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PurchasingReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PurchasingReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+          description: ''
+  /api/v1/purchasing/bills/aging/:
+    get:
+      operationId: v1_purchasing_bills_aging_retrieve
+      description: 'What we owe, by how late it is. Buckets: not yet due, 1-30, 31-60,
+        61-90 and over 90 days past due.'
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/purchasing/orders/:
     get:
       operationId: v1_purchasing_orders_list
@@ -3637,6 +3772,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/purchasing/payments/:
+    get:
+      operationId: v1_purchasing_payments_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPaymentList'
+          description: ''
+    post:
+      operationId: v1_purchasing_payments_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/purchasing/payments/{id}/:
+    get:
+      operationId: v1_purchasing_payments_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this supplier payment.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/purchasing/payments/{id}/reverse/:
+    post:
+      operationId: v1_purchasing_payments_reverse_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this supplier payment.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PurchasingReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PurchasingReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
           description: ''
   /api/v1/purchasing/receipts/:
     get:
@@ -5439,6 +5686,12 @@ components:
           type: integer
         grni:
           type: integer
+        payable:
+          type: integer
+          nullable: true
+        price_variance:
+          type: integer
+          nullable: true
       required:
       - company
       - grni
@@ -6025,6 +6278,190 @@ components:
       required:
       - batch_number
       - variant
+    Bill:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        supplier:
+          type: integer
+          readOnly: true
+        supplier_name:
+          type: string
+          readOnly: true
+        supplier_invoice_no:
+          type: string
+          readOnly: true
+        invoice_date:
+          type: string
+          format: date
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        variance_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+        paid:
+          type: string
+          readOnly: true
+        outstanding:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillLine'
+          readOnly: true
+      required:
+      - branch
+      - company
+      - created_at
+      - created_by
+      - due_date
+      - id
+      - invoice_date
+      - lines
+      - memo
+      - outstanding
+      - paid
+      - reference
+      - reversed
+      - status
+      - supplier
+      - supplier_invoice_no
+      - supplier_name
+      - total
+      - variance_total
+    BillCreateRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        supplier:
+          type: integer
+        supplier_invoice_no:
+          type: string
+          minLength: 1
+          maxLength: 100
+        invoice_date:
+          type: string
+          format: date
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        memo:
+          type: string
+          default: ''
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillLineInRequest'
+      required:
+      - branch
+      - client_key
+      - company
+      - invoice_date
+      - lines
+      - supplier
+      - supplier_invoice_no
+    BillLine:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          readOnly: true
+        receipt_line:
+          type: integer
+          readOnly: true
+        receipt_reference:
+          type: string
+          readOnly: true
+        variant:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        receipt_unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - line_no
+      - quantity
+      - receipt_line
+      - receipt_reference
+      - receipt_unit_cost
+      - sku
+      - unit_cost
+      - variant
+    BillLineInRequest:
+      type: object
+      properties:
+        receipt_line:
+          type: integer
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+      required:
+      - quantity
+      - receipt_line
+      - unit_cost
     BlankEnum:
       enum:
       - ''
@@ -7591,6 +8028,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Batch'
+    PaginatedBillList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bill'
     PaginatedBranchList:
       type: object
       required:
@@ -7959,6 +8419,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Organisation'
+    PaginatedPaymentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
     PaginatedPriceLevelList:
       type: object
       required:
@@ -8803,6 +9286,98 @@ components:
           maxLength: 200
         is_active:
           type: boolean
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        bill:
+          type: integer
+          readOnly: true
+        bill_reference:
+          type: string
+          readOnly: true
+        supplier_name:
+          type: string
+          readOnly: true
+        paid_from:
+          type: integer
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        paid_at:
+          type: string
+          format: date
+          readOnly: true
+        payment_ref:
+          type: string
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+      required:
+      - amount
+      - bill
+      - bill_reference
+      - branch
+      - company
+      - created_at
+      - created_by
+      - id
+      - paid_at
+      - paid_from
+      - payment_ref
+      - reference
+      - reversed
+      - supplier_name
+    PaymentCreateRequest:
+      type: object
+      properties:
+        bill:
+          type: integer
+        paid_from:
+          type: integer
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        paid_at:
+          type: string
+          format: date
+        payment_ref:
+          type: string
+          default: ''
+          maxLength: 100
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - amount
+      - bill
+      - client_key
+      - paid_at
+      - paid_from
     PaymentInRequest:
       type: object
       properties:
@@ -9324,6 +9899,9 @@ components:
     ReceiptLine:
       type: object
       properties:
+        id:
+          type: integer
+          readOnly: true
         line_no:
           type: integer
           readOnly: true
@@ -9356,9 +9934,16 @@ components:
         batch_number:
           type: string
           readOnly: true
+        billed:
+          type: string
+          description: How much of this line is already on a supplier bill (so the
+            bill form offers only what is left).
+          readOnly: true
       required:
       - batch
       - batch_number
+      - billed
+      - id
       - line_no
       - ordered_unit_cost
       - quantity

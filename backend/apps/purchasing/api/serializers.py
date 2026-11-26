@@ -1,6 +1,16 @@
 from rest_framework import serializers
 
-from apps.purchasing.models import GoodsReceipt, GoodsReceiptLine, PurchaseOrder, PurchaseOrderLine, Supplier
+from apps.purchasing.models import (
+    GoodsReceipt,
+    GoodsReceiptLine,
+    PurchaseOrder,
+    PurchaseOrderLine,
+    Supplier,
+    SupplierBill,
+    SupplierBillLine,
+    SupplierPayment,
+)
+from apps.purchasing.services import bills as bill_svc
 from apps.purchasing.services import orders
 
 
@@ -80,11 +90,17 @@ class PurchasingReasonSerializer(serializers.Serializer):
 class ReceiptLineSerializer(serializers.ModelSerializer):
     sku = serializers.CharField(source="variant.sku", read_only=True)
     batch_number = serializers.CharField(source="batch.batch_number", read_only=True, default=None)
+    id = serializers.IntegerField(read_only=True)
+    billed = serializers.SerializerMethodField()
 
     class Meta:
         model = GoodsReceiptLine
-        fields = ["line_no", "variant", "sku", "quantity", "unit_cost", "ordered_unit_cost", "batch", "batch_number"]
+        fields = ["id", "line_no", "variant", "sku", "quantity", "unit_cost", "ordered_unit_cost", "batch", "batch_number", "billed"]
         read_only_fields = fields
+
+    def get_billed(self, obj) -> str:
+        """How much of this line is already on a supplier bill (so the bill form offers only what is left)."""
+        return str(bill_svc.billed_quantity(obj.pk))
 
 
 class ReceiptSerializer(serializers.ModelSerializer):
@@ -128,3 +144,86 @@ class AccountsSerializer(serializers.Serializer):
     company = serializers.IntegerField()
     inventory = serializers.IntegerField()
     grni = serializers.IntegerField()
+    payable = serializers.IntegerField(required=False, allow_null=True, default=None)
+    price_variance = serializers.IntegerField(required=False, allow_null=True, default=None)
+
+
+class BillLineSerializer(serializers.ModelSerializer):
+    sku = serializers.CharField(source="variant.sku", read_only=True)
+    receipt_reference = serializers.CharField(source="receipt_line.receipt.reference", read_only=True)
+
+    class Meta:
+        model = SupplierBillLine
+        fields = ["line_no", "receipt_line", "receipt_reference", "variant", "sku", "quantity", "unit_cost", "receipt_unit_cost"]
+        read_only_fields = fields
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    bill_reference = serializers.CharField(source="bill.reference", read_only=True)
+    supplier_name = serializers.CharField(source="bill.supplier.name", read_only=True)
+    reversed = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SupplierPayment
+        fields = ["id", "company", "branch", "reference", "bill", "bill_reference", "supplier_name", "paid_from", "amount", "paid_at",
+                  "payment_ref", "created_by", "created_at", "reversed"]
+        read_only_fields = fields
+
+    def get_reversed(self, obj) -> bool:
+        return hasattr(obj, "reversal")
+
+
+class BillSerializer(serializers.ModelSerializer):
+    lines = BillLineSerializer(many=True, read_only=True)
+    supplier_name = serializers.CharField(source="supplier.name", read_only=True)
+    reversed = serializers.SerializerMethodField()
+    paid = serializers.SerializerMethodField()
+    outstanding = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SupplierBill
+        fields = ["id", "company", "branch", "reference", "supplier", "supplier_name", "supplier_invoice_no", "invoice_date", "due_date", "memo",
+                  "total", "variance_total", "created_by", "created_at", "reversed", "paid", "outstanding", "status", "lines"]
+        read_only_fields = fields
+
+    def get_reversed(self, obj) -> bool:
+        return hasattr(obj, "reversal")
+
+    def get_paid(self, obj) -> str:
+        return str(bill_svc.paid_amount(obj.pk))
+
+    def get_outstanding(self, obj) -> str:
+        return "0.0000" if hasattr(obj, "reversal") else str(obj.total - bill_svc.paid_amount(obj.pk))
+
+    def get_status(self, obj) -> str:
+        if hasattr(obj, "reversal"):
+            return "reversed"
+        paid = bill_svc.paid_amount(obj.pk)
+        return "paid" if paid >= obj.total else "part_paid" if paid > 0 else "unpaid"
+
+
+class BillLineInSerializer(serializers.Serializer):
+    receipt_line = serializers.IntegerField()
+    quantity = serializers.DecimalField(max_digits=20, decimal_places=4)
+    unit_cost = serializers.DecimalField(max_digits=20, decimal_places=4)
+
+
+class BillCreateSerializer(serializers.Serializer):
+    company = serializers.IntegerField()
+    branch = serializers.IntegerField()
+    supplier = serializers.IntegerField()
+    supplier_invoice_no = serializers.CharField(max_length=100)
+    invoice_date = serializers.DateField()
+    client_key = serializers.CharField(max_length=64)
+    memo = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    lines = BillLineInSerializer(many=True)
+
+
+class PaymentCreateSerializer(serializers.Serializer):
+    bill = serializers.IntegerField()
+    paid_from = serializers.IntegerField()
+    amount = serializers.DecimalField(max_digits=20, decimal_places=4)
+    paid_at = serializers.DateField()
+    payment_ref = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    client_key = serializers.CharField(max_length=64)
