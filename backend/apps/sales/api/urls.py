@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import views
+from . import quote_views, views
 
 router = DefaultRouter()
 router.register("sales/terminals", views.TerminalViewSet, basename="terminal")
@@ -9,6 +9,8 @@ router.register("sales/sales", views.SaleViewSet, basename="sale")
 router.register("sales/rejected", views.RejectedSaleViewSet, basename="rejected")
 router.register("sales/returns", views.ReturnViewSet, basename="return")
 router.register("sales/shifts", views.ShiftViewSet, basename="shift")
+router.register("sales/quotations", quote_views.QuotationViewSet, basename="quotation")
+router.register("sales/orders", quote_views.SalesOrderViewSet, basename="salesorder")
 router.register("sales/devices", views.DeviceViewSet, basename="device")
 
 urlpatterns = [path("devices/sync/customers/", views.DeviceSyncCustomersView.as_view()),

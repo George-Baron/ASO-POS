@@ -59,7 +59,8 @@ DEFAULT_ROLES = {
     },
     "Sales Manager": {
         "description": "Sees prices and approves price changes within the approval policy.",
-        "permissions": VIEW_ALL + ["inventory.pricing.view", "core.approval.decide", "sales.sale.void"],
+        "permissions": VIEW_ALL + ["inventory.pricing.view", "core.approval.decide", "sales.sale.void",
+                                   "sales.quote.view", "sales.quote.manage", "sales.order.view", "sales.order.manage"],
         "requires_mfa": False,
     },
     "Finance Manager": {

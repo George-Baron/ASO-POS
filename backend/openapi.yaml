@@ -4490,6 +4490,160 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/sales/orders/:
+    get:
+      operationId: v1_sales_orders_list
+      description: 'Customer orders: taken directly or converted from a quotation,
+        then fulfilled or cancelled.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSalesOrderList'
+          description: ''
+    post:
+      operationId: v1_sales_orders_create
+      description: 'Customer orders: taken directly or converted from a quotation,
+        then fulfilled or cancelled.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesOrderCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SalesOrderCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SalesOrderCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+  /api/v1/sales/orders/{id}/:
+    get:
+      operationId: v1_sales_orders_retrieve
+      description: 'Customer orders: taken directly or converted from a quotation,
+        then fulfilled or cancelled.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sales order.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+  /api/v1/sales/orders/{id}/cancel/:
+    post:
+      operationId: v1_sales_orders_cancel_create
+      description: 'Customer orders: taken directly or converted from a quotation,
+        then fulfilled or cancelled.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sales order.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuoteReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuoteReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+  /api/v1/sales/orders/{id}/fulfil/:
+    post:
+      operationId: v1_sales_orders_fulfil_create
+      description: 'Customer orders: taken directly or converted from a quotation,
+        then fulfilled or cancelled.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sales order.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
   /api/v1/sales/posting-accounts/:
     get:
       operationId: v1_sales_posting_accounts_retrieve
@@ -4540,6 +4694,246 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/v1/sales/quotations/:
+    get:
+      operationId: v1_sales_quotations_list
+      description: Write a quotation, edit it while it is a draft, send, accept or
+        decline it, then turn it into an order.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedQuotationList'
+          description: ''
+    post:
+      operationId: v1_sales_quotations_create
+      description: Write a quotation, edit it while it is a draft, send, accept or
+        decline it, then turn it into an order.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuotationCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuotationCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuotationCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/sales/quotations/{id}/:
+    get:
+      operationId: v1_sales_quotations_retrieve
+      description: Write a quotation, edit it while it is a draft, send, accept or
+        decline it, then turn it into an order.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quotation.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+    put:
+      operationId: v1_sales_quotations_update
+      description: Write a quotation, edit it while it is a draft, send, accept or
+        decline it, then turn it into an order.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quotation.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuotationWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuotationWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuotationWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/sales/quotations/{id}/accept/:
+    post:
+      operationId: v1_sales_quotations_accept_create
+      description: Write a quotation, edit it while it is a draft, send, accept or
+        decline it, then turn it into an order.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quotation.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/sales/quotations/{id}/convert/:
+    post:
+      operationId: v1_sales_quotations_convert_create
+      description: Write a quotation, edit it while it is a draft, send, accept or
+        decline it, then turn it into an order.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quotation.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConvertRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConvertRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConvertRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+  /api/v1/sales/quotations/{id}/decline/:
+    post:
+      operationId: v1_sales_quotations_decline_create
+      description: Write a quotation, edit it while it is a draft, send, accept or
+        decline it, then turn it into an order.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quotation.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuoteReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuoteReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/sales/quotations/{id}/send/:
+    post:
+      operationId: v1_sales_quotations_send_create
+      description: Write a quotation, edit it while it is a draft, send, accept or
+        decline it, then turn it into an order.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quotation.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
           description: ''
   /api/v1/sales/rejected/:
     get:
@@ -6719,6 +7113,13 @@ components:
       - code
       - name
       - organisation
+    ConvertRequest:
+      type: object
+      properties:
+        promised_date:
+          type: string
+          format: date
+          nullable: true
     CsrfResponse:
       type: object
       properties:
@@ -6951,6 +7352,28 @@ components:
       - name
       - terminal
       - terminal_code
+    DocLineInRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          nullable: true
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          default: '0.0000'
+      required:
+      - quantity
+      - variant
     EventEnum:
       enum:
       - open
@@ -7586,6 +8009,13 @@ components:
         * `transfer` - Transfer
         * `adjustment` - Adjustment
         * `reversal` - Reversal
+    NoteRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+          maxLength: 500
     Notification:
       type: object
       properties:
@@ -8511,6 +8941,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Product'
+    PaginatedQuotationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Quotation'
     PaginatedReceiptList:
       type: object
       required:
@@ -8649,6 +9102,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Sale'
+    PaginatedSalesOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesOrder'
     PaginatedSessionList:
       type: object
       required:
@@ -9751,6 +10227,228 @@ components:
           maxLength: 500
       required:
       - reason
+    Quotation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        shown_status:
+          type: string
+          readOnly: true
+        valid_until:
+          type: string
+          format: date
+          readOnly: true
+        customer_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        customer_name:
+          type: string
+          readOnly: true
+        customer_phone:
+          type: string
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        tax_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        decline_reason:
+          type: string
+          readOnly: true
+        order:
+          type: integer
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotationLine'
+          readOnly: true
+      required:
+      - branch
+      - company
+      - created_at
+      - customer_id
+      - customer_name
+      - customer_phone
+      - decline_reason
+      - id
+      - lines
+      - memo
+      - order
+      - reference
+      - shown_status
+      - status
+      - subtotal
+      - tax_total
+      - total
+      - valid_until
+    QuotationCreateRequest:
+      type: object
+      properties:
+        customer_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customer_id:
+          type: integer
+          nullable: true
+        customer_phone:
+          type: string
+          default: ''
+          maxLength: 40
+        memo:
+          type: string
+          default: ''
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocLineInRequest'
+        valid_until:
+          type: string
+          format: date
+        company:
+          type: integer
+        branch:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - branch
+      - client_key
+      - company
+      - customer_name
+      - lines
+      - valid_until
+    QuotationLine:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          readOnly: true
+        variant:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          readOnly: true
+        tax_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          readOnly: true
+        line_subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        line_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - discount_percent
+      - line_no
+      - line_subtotal
+      - line_tax
+      - name
+      - quantity
+      - sku
+      - tax_rate
+      - unit_price
+      - variant
+    QuotationWriteRequest:
+      type: object
+      properties:
+        customer_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customer_id:
+          type: integer
+          nullable: true
+        customer_phone:
+          type: string
+          default: ''
+          maxLength: 40
+        memo:
+          type: string
+          default: ''
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocLineInRequest'
+        valid_until:
+          type: string
+          format: date
+      required:
+      - customer_name
+      - lines
+      - valid_until
+    QuoteReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     ReasonCodeEnum:
       enum:
       - count_correction
@@ -10572,6 +11270,200 @@ components:
       required:
       - amount
       - method
+    SalesOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        order_date:
+          type: string
+          format: date
+          readOnly: true
+        promised_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        customer_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        customer_name:
+          type: string
+          readOnly: true
+        customer_phone:
+          type: string
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        tax_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        closing_note:
+          type: string
+          readOnly: true
+        quotation:
+          type: integer
+          readOnly: true
+          nullable: true
+        quotation_reference:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesOrderLine'
+          readOnly: true
+      required:
+      - branch
+      - closing_note
+      - company
+      - created_at
+      - customer_id
+      - customer_name
+      - customer_phone
+      - id
+      - lines
+      - memo
+      - order_date
+      - promised_date
+      - quotation
+      - quotation_reference
+      - reference
+      - status
+      - subtotal
+      - tax_total
+      - total
+    SalesOrderCreateRequest:
+      type: object
+      properties:
+        customer_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customer_id:
+          type: integer
+          nullable: true
+        customer_phone:
+          type: string
+          default: ''
+          maxLength: 40
+        memo:
+          type: string
+          default: ''
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocLineInRequest'
+        company:
+          type: integer
+        branch:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        order_date:
+          type: string
+          format: date
+          nullable: true
+        promised_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - branch
+      - client_key
+      - company
+      - customer_name
+      - lines
+    SalesOrderLine:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          readOnly: true
+        variant:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          readOnly: true
+        tax_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          readOnly: true
+        line_subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        line_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - discount_percent
+      - line_no
+      - line_subtotal
+      - line_tax
+      - name
+      - quantity
+      - sku
+      - tax_rate
+      - unit_price
+      - variant
     SalesReasonRequest:
       type: object
       properties:
