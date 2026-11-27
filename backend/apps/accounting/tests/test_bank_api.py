@@ -67,3 +67,25 @@ def test_permissions_and_company_scope(api_as, make_user, grant, roles, boss, co
     outsider = make_user()
     grant(outsider, roles["admin"], other_company)
     assert api_as(outsider).get(f"/api/v1/accounting/bank-statements/{st['id']}/").status_code == 404
+
+
+def test_statements_year_end_close_and_period_checks_over_http(api_as, boss, company, coa, period):
+    from apps.accounting.services.posting import JLine, post_entry
+    post_entry(actor=boss, company=company, branch=None, entry_date=date(2026, 11, 10), source_type="t", source_id="s",
+               lines=[JLine(coa["1100"].pk, debit=D(1000)), JLine(coa["4100"].pk, credit=D(1000))])
+    c = api_as(boss)
+    inc = c.get(f"/api/v1/accounting/statements/income/?company={company.pk}&start=2026-11-01&end=2026-11-30").json()
+    assert float(inc["net_income"]) == 1000
+    assert c.get(f"/api/v1/accounting/statements/income/?company={company.pk}&start=2026-11-01").status_code == 400
+    bs = c.get(f"/api/v1/accounting/statements/balance-sheet/?company={company.pk}&as_of=2026-11-30").json()
+    assert bs["balanced"] is True
+    assert c.get(f"/api/v1/accounting/periods/{period.pk}/checks/").json() == {"can_close": True, "blockers": []}
+    r = c.post("/api/v1/accounting/year-end-close/", {"company": company.pk, "start_date": "2026-11-01", "end_date": "2026-11-30", "retained_earnings": coa["3000"].pk}, format="json")
+    assert r.status_code == 201, r.content
+    assert c.post("/api/v1/accounting/year-end-close/", {"company": company.pk, "start_date": "2026-11-01", "end_date": "2026-11-30", "retained_earnings": coa["3000"].pk}, format="json").json()["code"] == "already_closed"
+
+
+def test_statements_are_forbidden_without_the_permission(api_as, make_user, grant, roles, company, coa, period):
+    nobody = make_user()
+    grant(nobody, roles["viewer"], company)
+    assert api_as(nobody).get(f"/api/v1/accounting/statements/balance-sheet/?company={company.pk}&as_of=2026-11-30").status_code == 403

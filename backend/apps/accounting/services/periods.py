@@ -57,12 +57,27 @@ def generate_fiscal_year(*, actor, company: Company, year: int) -> list[FiscalPe
     return out
 
 
+def close_checks(period: FiscalPeriod) -> list[dict]:
+    """What stops this period from closing: an earlier period still open, or a bank statement ending in it that is not reconciled."""
+    from apps.accounting.models import BankStatement
+
+    out = []
+    for e in FiscalPeriod.objects.unscoped().filter(company_id=period.company_id, start_date__lt=period.start_date, status=FiscalPeriod.OPEN).order_by("start_date"):
+        out.append({"code": "earlier_period_open", "message": f"Close {e.name} first; periods close in order."})
+    for b in BankStatement.objects.unscoped().select_related("account").filter(
+            company_id=period.company_id, status="open", period_end__gte=period.start_date, period_end__lte=period.end_date).order_by("period_end"):
+        out.append({"code": "bank_unreconciled", "message": f"Bank statement {b.reference} ({b.account.code}) ends in this period and is not reconciled."})
+    return out
+
+
 def close_period(*, actor, period: FiscalPeriod) -> FiscalPeriod:
     rbac.require_perm(actor, MANAGE, period.company_id)
     with transaction.atomic():
         p = FiscalPeriod.objects.unscoped().select_for_update().get(pk=period.pk)
         if p.status == FiscalPeriod.CLOSED:
             raise Conflict("The period is already closed.", code="already_closed")
+        if blockers := close_checks(p):
+            raise Conflict(blockers[0]["message"], code=blockers[0]["code"], extra={"checks": blockers})
         p.status = FiscalPeriod.CLOSED
         p.save(update_fields=["status", "updated_at"])
         audit.record(action="accounting.period.closed", actor=actor, obj=p, before={"status": "open"}, after={"status": "closed"})

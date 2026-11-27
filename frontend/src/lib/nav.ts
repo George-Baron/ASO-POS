@@ -40,6 +40,7 @@ export const NAV: NavItem[] = [
   { to: "/chart-of-accounts", label: "Chart of accounts", permission: "accounting.account.view", group: "Accounting" },
   { to: "/fiscal-periods", label: "Fiscal periods", permission: "accounting.period.view", group: "Accounting" },
   { to: "/bank-reconciliation", label: "Bank reconciliation", permission: "accounting.bank.view", group: "Accounting" },
+  { to: "/statements", label: "Period close and statements", permission: "accounting.journal.view", group: "Accounting" },
   { to: "/price-levels", label: "Price levels", permission: "inventory.pricing.view", group: "Pricing" },
   { to: "/price-lists", label: "Price lists", permission: "inventory.pricing.view", group: "Pricing" },
   { to: "/price-history", label: "Price history", permission: "inventory.pricing.view", group: "Pricing" },

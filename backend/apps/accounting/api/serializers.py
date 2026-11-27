@@ -146,3 +146,10 @@ class BankBookSerializer(serializers.Serializer):
 
 class BankAutoMatchSerializer(serializers.Serializer):
     days = serializers.IntegerField(min_value=0, max_value=90, required=False, default=7)
+
+
+class YearEndCloseSerializer(serializers.Serializer):
+    company = serializers.IntegerField()
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    retained_earnings = serializers.IntegerField()

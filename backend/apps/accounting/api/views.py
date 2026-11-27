@@ -18,8 +18,8 @@ from apps.accounting.models import (
     JournalEntry,
     JournalLine,
 )
-from apps.accounting.selectors import reports
-from apps.accounting.services import bank, chart, periods, posting
+from apps.accounting.selectors import reports, statements
+from apps.accounting.services import bank, chart, periods, posting, yearend
 from apps.core.api.permissions import ActionPermission
 from apps.core.api.views import ScopedViewSet
 from apps.core.exceptions import ValidationFailure
@@ -70,7 +70,7 @@ class FiscalPeriodViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
     http_method_names = ["get", "post", "head", "options"]
     permission_map = {"list": "accounting.period.view", "retrieve": "accounting.period.view",
                       "create": "accounting.period.manage", "close": "accounting.period.manage",
-                      "reopen": "accounting.period.reopen", "generate": "accounting.period.manage"}
+                      "reopen": "accounting.period.reopen", "generate": "accounting.period.manage", "checks": "accounting.period.view"}
 
     def perform_create(self, serializer):
         d = serializer.validated_data
@@ -81,6 +81,12 @@ class FiscalPeriodViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
     @action(detail=True, methods=["post"])
     def close(self, request, pk=None):
         return Response(s.FiscalPeriodSerializer(periods.close_period(actor=request.user, period=self.get_object())).data)
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    @action(detail=True, methods=["get"])
+    def checks(self, request, pk=None):
+        """What stops this period from closing (empty means it can close)."""
+        return Response({"can_close": not (c := periods.close_checks(self.get_object())), "blockers": c})
 
     @extend_schema(request=s.ReasonSerializer, responses={200: s.FiscalPeriodSerializer})
     @action(detail=True, methods=["post"])
@@ -257,3 +263,61 @@ class BankStatementViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Sco
         st = self.get_object()
         bank.finish(actor=request.user, statement=st)
         return self._out(st)
+
+
+def _stmt_company(request) -> int:
+    try:
+        return int(request.query_params.get("company", ""))
+    except ValueError:
+        raise ValidationFailure("company is required.", code="company_required") from None
+
+
+def _day(request, name, default=None) -> date:
+    raw = request.query_params.get(name)
+    if not raw:
+        if default is None:
+            raise ValidationFailure(f"{name} is required (YYYY-MM-DD).", code="bad_date")
+        return default
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        raise ValidationFailure(f"{name} must be YYYY-MM-DD.", code="bad_date") from None
+
+
+class _StatementView(APIView):
+    def get_permissions(self):
+        from rest_framework.permissions import IsAuthenticated
+
+        from apps.core.api.permissions import MfaEnrolmentComplete
+
+        return [IsAuthenticated(), MfaEnrolmentComplete()]
+
+
+class IncomeStatementView(_StatementView):
+    @extend_schema(parameters=[OpenApiParameter("company", OpenApiTypes.INT, required=True), OpenApiParameter("start", OpenApiTypes.DATE, required=True),
+                               OpenApiParameter("end", OpenApiTypes.DATE, required=True)], responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        return Response(statements.income_statement(request.user, _stmt_company(request), start=_day(request, "start"), end=_day(request, "end")))
+
+
+class BalanceSheetView(_StatementView):
+    @extend_schema(parameters=[OpenApiParameter("company", OpenApiTypes.INT, required=True), OpenApiParameter("as_of", OpenApiTypes.DATE, required=True)],
+                   responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        return Response(statements.balance_sheet(request.user, _stmt_company(request), as_of=_day(request, "as_of")))
+
+
+class YearEndCloseView(APIView):
+    @extend_schema(request=s.YearEndCloseSerializer, responses={201: s.JournalEntrySerializer})
+    def post(self, request):
+        body = s.YearEndCloseSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        company = _company(request, d["company"])
+        acct = Account.objects.for_user(request.user).filter(pk=d["retained_earnings"], company=company).first()
+        if acct is None:
+            raise ValidationFailure("Unknown account.", code="unknown_account")
+        e = yearend.close_year(actor=request.user, company=company, start=d["start_date"], end=d["end_date"], retained_earnings=acct)
+        lines = JournalLine.objects.for_user(request.user).select_related("account").order_by("line_no")
+        e = JournalEntry.objects.for_user(request.user).prefetch_related(Prefetch("lines", queryset=lines)).select_related("reversal").get(pk=e.pk)
+        return Response(s.JournalEntrySerializer(e).data, status=status.HTTP_201_CREATED)
