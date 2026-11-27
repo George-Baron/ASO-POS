@@ -68,6 +68,8 @@ class PostingAccounts(ScopedModel, TimeStamped):
     vat_payable = models.ForeignKey("accounting.Account", on_delete=models.PROTECT, related_name="+")
     cogs = models.ForeignKey("accounting.Account", on_delete=models.PROTECT, related_name="+")
     inventory = models.ForeignKey("accounting.Account", on_delete=models.PROTECT, related_name="+")
+    # What customers owe us. Optional until customer invoices are used; set on its own, not with the six till accounts.
+    receivable = models.ForeignKey("accounting.Account", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
 
 class Sale(AppendOnlyModel):

@@ -4351,6 +4351,118 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/sales/customer-receipts/:
+    get:
+      operationId: v1_sales_customer_receipts_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustomerReceiptList'
+          description: ''
+    post:
+      operationId: v1_sales_customer_receipts_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerReceiptCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerReceiptCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerReceiptCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerReceipt'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerReceipt'
+          description: ''
+  /api/v1/sales/customer-receipts/{id}/:
+    get:
+      operationId: v1_sales_customer_receipts_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this customer receipt.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerReceipt'
+          description: ''
+  /api/v1/sales/customer-receipts/{id}/reverse/:
+    post:
+      operationId: v1_sales_customer_receipts_reverse_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this customer receipt.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceivablesReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReceivablesReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReceivablesReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerReceipt'
+          description: ''
   /api/v1/sales/devices/:
     get:
       operationId: v1_sales_devices_list
@@ -4478,6 +4590,149 @@ paths:
           type: integer
         description: A unique integer value identifying this device.
         required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/invoices/:
+    get:
+      operationId: v1_sales_invoices_list
+      description: Raise an invoice from a customer order, reverse it, and see what
+        customers owe by how late it is.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSalesInvoiceList'
+          description: ''
+    post:
+      operationId: v1_sales_invoices_create
+      description: Raise an invoice from a customer order, reverse it, and see what
+        customers owe by how late it is.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesInvoiceCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SalesInvoiceCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SalesInvoiceCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesInvoice'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesInvoice'
+          description: ''
+  /api/v1/sales/invoices/{id}/:
+    get:
+      operationId: v1_sales_invoices_retrieve
+      description: Raise an invoice from a customer order, reverse it, and see what
+        customers owe by how late it is.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sales invoice.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesInvoice'
+          description: ''
+  /api/v1/sales/invoices/{id}/reverse/:
+    post:
+      operationId: v1_sales_invoices_reverse_create
+      description: Raise an invoice from a customer order, reverse it, and see what
+        customers owe by how late it is.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sales invoice.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceivablesReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReceivablesReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReceivablesReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesInvoice'
+          description: ''
+  /api/v1/sales/invoices/aging/:
+    get:
+      operationId: v1_sales_invoices_aging_retrieve
+      description: 'What customers owe, by how late it is: not yet due, 1-30, 31-60,
+        61-90 and over 90 days past due.'
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
       tags:
       - v1
       security:
@@ -4934,6 +5189,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/sales/receivable-account/:
+    get:
+      operationId: v1_sales_receivable_account_retrieve
+      description: The account customer invoices post what customers owe to.
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: v1_sales_receivable_account_update
+      description: The account customer invoices post what customers owe to.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceivableAccountRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReceivableAccountRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReceivableAccountRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/sales/rejected/:
     get:
@@ -7168,6 +7472,82 @@ components:
       - loyalty_balance
       - name
       - phone_normalised
+    CustomerReceipt:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        invoice:
+          type: integer
+          readOnly: true
+        invoice_reference:
+          type: string
+          readOnly: true
+        deposited_to:
+          type: integer
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        received_at:
+          type: string
+          format: date
+          readOnly: true
+        payment_ref:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - deposited_to
+      - id
+      - invoice
+      - invoice_reference
+      - payment_ref
+      - received_at
+      - reference
+      - reversed
+    CustomerReceiptCreateRequest:
+      type: object
+      properties:
+        invoice:
+          type: integer
+        deposited_to:
+          type: integer
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        received_at:
+          type: string
+          format: date
+        payment_ref:
+          type: string
+          default: ''
+          maxLength: 100
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - amount
+      - client_key
+      - deposited_to
+      - invoice
+      - received_at
     CustomerRequest:
       type: object
       properties:
@@ -8596,6 +8976,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Customer'
+    PaginatedCustomerReceiptList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerReceipt'
     PaginatedDeviceList:
       type: object
       required:
@@ -9102,6 +9505,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Sale'
+    PaginatedSalesInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesInvoice'
     PaginatedSalesOrderList:
       type: object
       required:
@@ -10673,6 +11099,25 @@ components:
       required:
       - quantity
       - variant
+    ReceivableAccountRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        account:
+          type: integer
+      required:
+      - account
+      - company
+    ReceivablesReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     RejectedSale:
       type: object
       properties:
@@ -11270,6 +11715,179 @@ components:
       required:
       - amount
       - method
+    SalesInvoice:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        order:
+          type: integer
+          readOnly: true
+        order_reference:
+          type: string
+          readOnly: true
+        customer_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        customer_name:
+          type: string
+          readOnly: true
+        invoice_date:
+          type: string
+          format: date
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        tax_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+        paid:
+          type: string
+          readOnly: true
+        outstanding:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesInvoiceLine'
+          readOnly: true
+      required:
+      - branch
+      - company
+      - created_at
+      - customer_id
+      - customer_name
+      - due_date
+      - id
+      - invoice_date
+      - lines
+      - memo
+      - order
+      - order_reference
+      - outstanding
+      - paid
+      - reference
+      - reversed
+      - status
+      - subtotal
+      - tax_total
+      - total
+    SalesInvoiceCreateRequest:
+      type: object
+      properties:
+        order:
+          type: integer
+        invoice_date:
+          type: string
+          format: date
+        terms_days:
+          type: integer
+          maximum: 365
+          minimum: 0
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        memo:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - client_key
+      - invoice_date
+      - order
+      - terms_days
+    SalesInvoiceLine:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          readOnly: true
+        tax_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          readOnly: true
+        line_subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        line_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - discount_percent
+      - line_no
+      - line_subtotal
+      - line_tax
+      - name
+      - quantity
+      - sku
+      - tax_rate
+      - unit_price
     SalesOrder:
       type: object
       properties:

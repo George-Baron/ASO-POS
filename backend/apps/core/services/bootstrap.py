@@ -67,7 +67,8 @@ DEFAULT_ROLES = {
         "description": "Approves price changes, publishes approved price lists, and enters and pays supplier bills.",
         "permissions": VIEW_ALL + ["inventory.pricing.view", "inventory.pricing.publish", "core.approval.decide",
                                    "purchasing.supplier.view", "purchasing.receipt.view", "purchasing.bill.view", "purchasing.bill.create",
-                                   "purchasing.payment.create"],
+                                   "purchasing.payment.create",
+                                   "sales.invoice.view", "sales.invoice.create", "sales.invoice.reverse", "sales.receipt.create", "sales.receipt.reverse"],
         "requires_mfa": True,
     },
     "Managing Director": {
