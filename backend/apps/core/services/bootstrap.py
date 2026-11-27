@@ -68,7 +68,8 @@ DEFAULT_ROLES = {
         "permissions": VIEW_ALL + ["inventory.pricing.view", "inventory.pricing.publish", "core.approval.decide",
                                    "purchasing.supplier.view", "purchasing.receipt.view", "purchasing.bill.view", "purchasing.bill.create",
                                    "purchasing.payment.create",
-                                   "sales.invoice.view", "sales.invoice.create", "sales.invoice.reverse", "sales.receipt.create", "sales.receipt.reverse"],
+                                   "sales.invoice.view", "sales.invoice.create", "sales.invoice.reverse", "sales.receipt.create", "sales.receipt.reverse",
+                                   "accounting.bank.view", "accounting.bank.reconcile", "accounting.journal.post"],
         "requires_mfa": True,
     },
     "Managing Director": {

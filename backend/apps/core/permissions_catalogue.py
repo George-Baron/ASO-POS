@@ -90,6 +90,8 @@ PERMISSIONS: dict[str, str] = {
     "accounting.period.view": "View fiscal periods",
     "accounting.period.manage": "Create, close fiscal periods",
     "accounting.period.reopen": "Reopen a closed fiscal period",
+    "accounting.bank.view": "View bank statements and reconciliations",
+    "accounting.bank.reconcile": "Enter bank statements, match them to the books, book bank charges and finish a reconciliation",
     "accounting.journal.view": "View journal entries and trial balance",
     "accounting.journal.post": "Post journal entries",
     "accounting.journal.reverse": "Reverse posted journal entries",

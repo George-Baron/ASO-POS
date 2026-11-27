@@ -136,6 +136,311 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/accounting/bank-statements/:
+    get:
+      operationId: v1_accounting_bank_statements_list
+      description: Enter a bank statement, match its lines to the books, book bank
+        charges, and finish the reconciliation.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBankStatementList'
+          description: ''
+    post:
+      operationId: v1_accounting_bank_statements_create
+      description: Enter a bank statement, match its lines to the books, book bank
+        charges, and finish the reconciliation.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankStatementCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BankStatementCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BankStatementCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankStatement'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankStatement'
+          description: ''
+  /api/v1/accounting/bank-statements/{id}/:
+    get:
+      operationId: v1_accounting_bank_statements_retrieve
+      description: Enter a bank statement, match its lines to the books, book bank
+        charges, and finish the reconciliation.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bank statement.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankStatement'
+          description: ''
+  /api/v1/accounting/bank-statements/{id}/auto-match/:
+    post:
+      operationId: v1_accounting_bank_statements_auto_match_create
+      description: Enter a bank statement, match its lines to the books, book bank
+        charges, and finish the reconciliation.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bank statement.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankAutoMatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BankAutoMatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BankAutoMatchRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/bank-statements/{id}/book/:
+    post:
+      operationId: v1_accounting_bank_statements_book_create
+      description: Enter a bank statement, match its lines to the books, book bank
+        charges, and finish the reconciliation.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bank statement.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankBookRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BankBookRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BankBookRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankStatement'
+          description: ''
+  /api/v1/accounting/bank-statements/{id}/candidates/:
+    get:
+      operationId: v1_accounting_bank_statements_candidates_retrieve
+      description: Ledger lines on this account with exactly the line's amount, not
+        yet matched.
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bank statement.
+        required: true
+      - in: query
+        name: line
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/bank-statements/{id}/finish/:
+    post:
+      operationId: v1_accounting_bank_statements_finish_create
+      description: Enter a bank statement, match its lines to the books, book bank
+        charges, and finish the reconciliation.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bank statement.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankStatement'
+          description: ''
+  /api/v1/accounting/bank-statements/{id}/match/:
+    post:
+      operationId: v1_accounting_bank_statements_match_create
+      description: Enter a bank statement, match its lines to the books, book bank
+        charges, and finish the reconciliation.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bank statement.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankMatchInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BankMatchInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BankMatchInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankStatement'
+          description: ''
+  /api/v1/accounting/bank-statements/{id}/summary/:
+    get:
+      operationId: v1_accounting_bank_statements_summary_retrieve
+      description: Enter a bank statement, match its lines to the books, book bank
+        charges, and finish the reconciliation.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bank statement.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/bank-statements/{id}/unmatch/:
+    post:
+      operationId: v1_accounting_bank_statements_unmatch_create
+      description: Enter a bank statement, match its lines to the books, book bank
+        charges, and finish the reconciliation.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bank statement.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankLineRefRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BankLineRefRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BankLineRefRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankStatement'
+          description: ''
   /api/v1/accounting/journal/:
     get:
       operationId: v1_accounting_journal_list
@@ -6868,6 +7173,224 @@ components:
       - occurred_at
       - request_id
       - terminal_id
+    BankAutoMatchRequest:
+      type: object
+      properties:
+        days:
+          type: integer
+          maximum: 90
+          minimum: 0
+          default: 7
+    BankBookRequest:
+      type: object
+      properties:
+        line:
+          type: integer
+        account:
+          type: integer
+        memo:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - account
+      - line
+    BankLineInRequest:
+      type: object
+      properties:
+        txn_date:
+          type: string
+          format: date
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+        reference:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - amount
+      - txn_date
+    BankLineRefRequest:
+      type: object
+      properties:
+        line:
+          type: integer
+      required:
+      - line
+    BankMatchInRequest:
+      type: object
+      properties:
+        line:
+          type: integer
+        journal_line:
+          type: integer
+      required:
+      - journal_line
+      - line
+    BankStatement:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        account:
+          type: integer
+          readOnly: true
+        account_code:
+          type: string
+          readOnly: true
+        account_name:
+          type: string
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        period_start:
+          type: string
+          format: date
+          readOnly: true
+        period_end:
+          type: string
+          format: date
+          readOnly: true
+        opening_balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        closing_balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        reconciled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines_total:
+          type: integer
+          readOnly: true
+        lines_matched:
+          type: integer
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankStatementLine'
+          readOnly: true
+      required:
+      - account
+      - account_code
+      - account_name
+      - closing_balance
+      - company
+      - created_at
+      - id
+      - lines
+      - lines_matched
+      - lines_total
+      - opening_balance
+      - period_end
+      - period_start
+      - reconciled_at
+      - reference
+      - status
+    BankStatementCreateRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        account:
+          type: integer
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 100
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        opening_balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        closing_balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankLineInRequest'
+      required:
+      - account
+      - client_key
+      - closing_balance
+      - company
+      - lines
+      - opening_balance
+      - period_end
+      - period_start
+      - reference
+    BankStatementLine:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        line_no:
+          type: integer
+          readOnly: true
+        txn_date:
+          type: string
+          format: date
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        matched_journal_line:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - amount
+      - description
+      - id
+      - line_no
+      - matched_journal_line
+      - reference
+      - txn_date
     Barcode:
       type: object
       properties:
@@ -8792,6 +9315,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEvent'
+    PaginatedBankStatementList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankStatement'
     PaginatedBarcodeList:
       type: object
       required:
