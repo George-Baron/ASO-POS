@@ -38,6 +38,11 @@ class AccountLocked(DomainError):
     code = "account_locked"
 
 
+class NotFound(DomainError):
+    status_code = 404
+    code = "not_found"
+
+
 class Conflict(DomainError):
     status_code = 409
     code = "conflict"

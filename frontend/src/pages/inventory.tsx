@@ -97,6 +97,7 @@ export function ProductsPage() {
         { name: "category", label: "Category", type: "select", optionsFrom: { path: "/categories/", label: (r) => `${r.code} ${r.name}` } },
         { name: "brand", label: "Brand", type: "select", optionsFrom: { path: "/brands/", label: (r) => String(r.name) } },
         { name: "vat_class", label: "VAT class", type: "select", required: true, options: [{ value: "standard", label: "Standard rate" }, { value: "zero", label: "Zero-rated" }, { value: "exempt", label: "Exempt" }], default: "standard" },
+        { name: "online", label: "Sell online", type: "boolean", default: "false" },
         { name: "track_batches", label: "Track batches", type: "boolean", default: "false" },
         { name: "track_expiry", label: "Track expiry", type: "boolean", default: "false" },
         { name: "allow_negative_stock", label: "Allow negative stock", type: "boolean", default: "false" }, ACTIVE]}

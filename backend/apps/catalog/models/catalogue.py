@@ -97,6 +97,8 @@ class Product(CatalogModel):
     # class a product falls in is the accountant's call; the system only applies it.
     VAT_CLASSES = [("standard", "Standard rate"), ("zero", "Zero-rated"), ("exempt", "Exempt")]
     vat_class = models.CharField(max_length=10, choices=VAT_CLASSES, default="standard")
+    # Shown in the online shop when the company's store is switched on. Off until someone chooses to sell it online.
+    online = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 
     class Meta:

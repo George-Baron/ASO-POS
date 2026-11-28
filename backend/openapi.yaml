@@ -6092,6 +6092,57 @@ paths:
               schema:
                 $ref: '#/components/schemas/Shift'
           description: ''
+  /api/v1/sales/store-settings/:
+    get:
+      operationId: v1_sales_store_settings_retrieve
+      description: Switch the shop on and choose the terminal it sells from and the
+        user its sales are posted under.
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: v1_sales_store_settings_update
+      description: Switch the shop on and choose the terminal it sells from and the
+        user its sales are posted under.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreSettingsBodyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StoreSettingsBodyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StoreSettingsBodyRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/sales/terminals/:
     get:
       operationId: v1_sales_terminals_list
@@ -6164,6 +6215,162 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Terminal'
+          description: ''
+  /api/v1/sales/web-orders/:
+    get:
+      operationId: v1_sales_web_orders_list
+      description: 'Online shop orders: see what is paid, retry posting, dispatch,
+        deliver, cancel an unpaid one.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWebOrderList'
+          description: ''
+  /api/v1/sales/web-orders/{id}/:
+    get:
+      operationId: v1_sales_web_orders_retrieve
+      description: 'Online shop orders: see what is paid, retry posting, dispatch,
+        deliver, cancel an unpaid one.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this web order.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebOrder'
+          description: ''
+  /api/v1/sales/web-orders/{id}/cancel/:
+    post:
+      operationId: v1_sales_web_orders_cancel_create
+      description: 'Online shop orders: see what is paid, retry posting, dispatch,
+        deliver, cancel an unpaid one.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this web order.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebOrderReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WebOrderReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WebOrderReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebOrder'
+          description: ''
+  /api/v1/sales/web-orders/{id}/deliver/:
+    post:
+      operationId: v1_sales_web_orders_deliver_create
+      description: 'Online shop orders: see what is paid, retry posting, dispatch,
+        deliver, cancel an unpaid one.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this web order.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebOrder'
+          description: ''
+  /api/v1/sales/web-orders/{id}/dispatch/:
+    post:
+      operationId: v1_sales_web_orders_dispatch_create
+      description: 'Online shop orders: see what is paid, retry posting, dispatch,
+        deliver, cancel an unpaid one.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this web order.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebOrder'
+          description: ''
+  /api/v1/sales/web-orders/{id}/retry-posting/:
+    post:
+      operationId: v1_sales_web_orders_retry_posting_create
+      description: 'Online shop orders: see what is paid, retry posting, dispatch,
+        deliver, cancel an unpaid one.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this web order.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebOrder'
           description: ''
   /api/v1/stock/moves/:
     get:
@@ -6286,6 +6493,135 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Valuation'
+          description: ''
+  /api/v1/store/{company_code}/checkout/:
+    post:
+      operationId: v1_store_checkout_create
+      description: 'The shop''s public pages: no login, no cookies (so no CSRF), rate
+        limited.'
+      parameters:
+      - in: path
+        name: company_code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/store/{company_code}/orders/{ref}/:
+    get:
+      operationId: v1_store_orders_retrieve
+      description: The customer's order page. It needs the secret token from the link,
+        and it re-checks payment with Paystack.
+      parameters:
+      - in: path
+        name: company_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: ref
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/store/{company_code}/products/:
+    get:
+      operationId: v1_store_products_retrieve
+      description: 'The shop''s public pages: no login, no cookies (so no CSRF), rate
+        limited.'
+      parameters:
+      - in: path
+        name: company_code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/store/paystack-webhook/:
+    post:
+      operationId: v1_store_paystack_webhook_create
+      description: Paystack calls this when a payment completes. Only a message with
+        a valid signature is believed.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/units/:
     get:
@@ -7882,6 +8218,18 @@ components:
       required:
       - company
       - name
+    CartLineRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 20
+      required:
+      - quantity
+      - variant
     CashierLoginRequest:
       type: object
       properties:
@@ -7972,6 +8320,40 @@ components:
       - code
       - company
       - name
+    CheckoutRequest:
+      type: object
+      properties:
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 40
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLineRequest'
+      required:
+      - address
+      - client_key
+      - email
+      - lines
+      - name
+      - phone
     Company:
       type: object
       description: |-
@@ -10459,6 +10841,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Warehouse'
+    PaginatedWebOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebOrder'
     PasswordChangeRequest:
       type: object
       properties:
@@ -10709,6 +11114,8 @@ components:
           type: boolean
         vat_class:
           $ref: '#/components/schemas/VatClassEnum'
+        online:
+          type: boolean
         is_active:
           type: boolean
         sku:
@@ -11232,6 +11639,8 @@ components:
           type: boolean
         vat_class:
           $ref: '#/components/schemas/VatClassEnum'
+        online:
+          type: boolean
         is_active:
           type: boolean
         variants:
@@ -11288,6 +11697,8 @@ components:
           type: boolean
         vat_class:
           $ref: '#/components/schemas/VatClassEnum'
+        online:
+          type: boolean
         is_active:
           type: boolean
         sku:
@@ -13157,6 +13568,22 @@ components:
       - sku
       - updated_at
       - variant
+    StoreSettingsBodyRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        enabled:
+          type: boolean
+        terminal:
+          type: integer
+          nullable: true
+        service_user:
+          type: integer
+          nullable: true
+      required:
+      - company
+      - enabled
     SubmitApprovalRequest:
       type: object
       properties:
@@ -13660,6 +14087,161 @@ components:
       - branch
       - code
       - name
+    WebOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        customer_phone:
+          type: string
+          readOnly: true
+        customer_email:
+          type: string
+          readOnly: true
+        delivery_address:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        tax_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        sale:
+          type: integer
+          readOnly: true
+          nullable: true
+        receipt_no:
+          type: string
+          readOnly: true
+        posting_error:
+          type: string
+          readOnly: true
+        payment_issue:
+          type: string
+          readOnly: true
+        closing_note:
+          type: string
+          readOnly: true
+        paystack_reference:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebOrderLine'
+          readOnly: true
+      required:
+      - branch
+      - closing_note
+      - company
+      - created_at
+      - customer_email
+      - customer_name
+      - customer_phone
+      - delivery_address
+      - id
+      - lines
+      - paid_at
+      - payment_issue
+      - paystack_reference
+      - posting_error
+      - receipt_no
+      - reference
+      - sale
+      - status
+      - subtotal
+      - tax_total
+      - total
+    WebOrderLine:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        tax_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          readOnly: true
+        line_subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        line_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - line_no
+      - line_subtotal
+      - line_tax
+      - name
+      - quantity
+      - sku
+      - tax_rate
+      - unit_price
+    WebOrderReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     WorkflowStatusEnum:
       enum:
       - draft

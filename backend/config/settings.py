@@ -27,6 +27,9 @@ else:
 TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=1 if IS_PROD else 0)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "testserver"])
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+# Paystack. The secret key comes only from the environment. Without it the online shop cannot take payment. Use a test key until go-live.
+PAYSTACK_SECRET_KEY = env("PAYSTACK_SECRET_KEY", default="")
+PAYSTACK_BASE_URL = env("PAYSTACK_BASE_URL", default="https://api.paystack.co")
 # The frontend's own origin is trusted by definition (browser POSTs carry it as Origin).
 CSRF_TRUSTED_ORIGINS = list(dict.fromkeys([*env.list("CSRF_TRUSTED_ORIGINS", default=[]), FRONTEND_URL]))
 
@@ -141,7 +144,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 50,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "invite_accept": "10/min", "sensitive": "30/min", "device": "240/min"},
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "invite_accept": "10/min", "sensitive": "30/min", "device": "240/min", "store": "60/min", "store_pay": "20/min"},
     "EXCEPTION_HANDLER": "apps.core.api.exceptions.exception_handler",
     "NUM_PROXIES": TRUSTED_PROXY_COUNT,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],

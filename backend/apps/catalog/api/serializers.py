@@ -101,7 +101,7 @@ class ProductSerializer(_Base):
     class Meta(_Base.Meta):
         model = Product
         fields = ["id", "company", "name", "description", "kind", "category", "brand", "unit", "track_batches",
-                  "track_expiry", "allow_negative_stock", "vat_class", "is_active", "sku", "variants", "created_at"]
+                  "track_expiry", "allow_negative_stock", "vat_class", "online", "is_active", "sku", "variants", "created_at"]
         read_only_fields = ["id", "created_at"]
 
 

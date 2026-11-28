@@ -16,6 +16,8 @@ import Notifications from "./pages/Notifications";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import TillPage from "./pos/TillPage";
+import { ShopPage, ShopOrderPage } from "./pages/shop";
+import { WebOrdersPage, OnlineShopPage } from "./pages/onlineOrders";
 import MfaEnrol from "./pages/MfaEnrol";
 import SimpleList from "./pages/SimpleList";
 import AdjustmentsPage from "./pages/Adjustments";
@@ -34,6 +36,10 @@ function Gate() {
   const { me, loading } = useAuth();
   const { pathname } = useLocation();
   if (pathname === "/accept-invite") return <AcceptInvite />; // public: reached from the invitation email
+  if (pathname.startsWith("/shop/")) { // public storefront: customers never log in
+    const [, , company, kind, ref] = pathname.split("/");
+    return kind === "order" && ref ? <ShopOrderPage company={company} reference={decodeURIComponent(ref)} /> : <ShopPage company={company} />;
+  }
   if (pathname === "/till") return <TillPage />; // device-token app: no web login, works with no internet
   if (loading) return <div className="center muted">Loading…</div>;
   if (!me) return <Login />;
@@ -72,6 +78,8 @@ function Gate() {
         <Route path="loyalty-rule" element={<RequirePermission perm="customers.loyalty.manage"><LoyaltyRulePage /></RequirePermission>} />
         <Route path="till-rules" element={<RequirePermission perm="sales.setup.manage"><TillRulesPage /></RequirePermission>} />
         <Route path="sales-accounts" element={<RequirePermission perm="sales.setup.manage"><SalesAccountsPage /></RequirePermission>} />
+        <Route path="online-orders" element={<RequirePermission perm="sales.web.view"><WebOrdersPage /></RequirePermission>} />
+        <Route path="online-shop" element={<RequirePermission perm="sales.setup.manage"><OnlineShopPage /></RequirePermission>} />
         <Route path="terminals" element={<RequirePermission perm="sales.terminal.view"><TerminalsPage /></RequirePermission>} />
         <Route path="devices" element={<RequirePermission perm="sales.device.view"><DevicesPage /></RequirePermission>} />
         <Route path="cashier-pins" element={<RequirePermission perm="sales.device.view"><CashierPinsPage /></RequirePermission>} />

@@ -15,6 +15,8 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "invite_accept": "1000/min",
     "sensitive": "1000/min",
     "device": "1000/min",
+    "store": "1000/min",
+    "store_pay": "1000/min",
 }
 LOGGING["root"]["level"] = "WARNING"  # noqa: F405
 INSTALLED_APPS = [*INSTALLED_APPS, "apps.core.tests.testdocs"]  # noqa: F405
