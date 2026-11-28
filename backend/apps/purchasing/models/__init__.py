@@ -1,3 +1,4 @@
+from .landed import LandedCost, LandedCostLayerChange, LandedCostLine, LandedCostReversal
 from .purchasing import (
     GoodsReceipt,
     GoodsReceiptLine,
@@ -13,5 +14,5 @@ from .purchasing import (
     SupplierPaymentReversal,
 )
 
-__all__ = ["GoodsReceipt", "GoodsReceiptLine", "GoodsReceiptReversal", "PurchaseOrder", "PurchaseOrderLine", "PurchasingAccounts", "Supplier",
+__all__ = ["LandedCost", "LandedCostLayerChange", "LandedCostLine", "LandedCostReversal", "GoodsReceipt", "GoodsReceiptLine", "GoodsReceiptReversal", "PurchaseOrder", "PurchaseOrderLine", "PurchasingAccounts", "Supplier",
            "SupplierBill", "SupplierBillLine", "SupplierBillReversal", "SupplierPayment", "SupplierPaymentReversal"]

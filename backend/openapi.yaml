@@ -4347,6 +4347,118 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/purchasing/landed-costs/:
+    get:
+      operationId: v1_purchasing_landed_costs_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLandedCostList'
+          description: ''
+    post:
+      operationId: v1_purchasing_landed_costs_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LandedCostCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LandedCostCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LandedCostCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LandedCost'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LandedCost'
+          description: ''
+  /api/v1/purchasing/landed-costs/{id}/:
+    get:
+      operationId: v1_purchasing_landed_costs_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this landed cost.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LandedCost'
+          description: ''
+  /api/v1/purchasing/landed-costs/{id}/reverse/:
+    post:
+      operationId: v1_purchasing_landed_costs_reverse_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this landed cost.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LandedReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LandedReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LandedReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LandedCost'
+          description: ''
   /api/v1/purchasing/orders/:
     get:
       operationId: v1_purchasing_orders_list
@@ -8668,6 +8780,20 @@ components:
       - code
       - company
       - name
+    ChargeTypeEnum:
+      enum:
+      - freight
+      - duty
+      - clearing
+      - insurance
+      - other
+      type: string
+      description: |-
+        * `freight` - Freight
+        * `duty` - Import duty
+        * `clearing` - Clearing and port charges
+        * `insurance` - Insurance
+        * `other` - Other
     CheckoutRequest:
       type: object
       properties:
@@ -9680,6 +9806,178 @@ components:
       - account_code
       - account_name
       - line_no
+    LandedCost:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        receipt:
+          type: integer
+          readOnly: true
+        receipt_reference:
+          type: string
+          readOnly: true
+        charge_type:
+          allOf:
+          - $ref: '#/components/schemas/ChargeTypeEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/LandedCostMethodEnum'
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        credit_account:
+          type: integer
+          readOnly: true
+        expense_account:
+          type: integer
+          readOnly: true
+          nullable: true
+        inventory_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        expensed_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        entry_date:
+          type: string
+          format: date
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+        reversal_reason:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LandedLine'
+          readOnly: true
+      required:
+      - amount
+      - branch
+      - charge_type
+      - company
+      - created_at
+      - credit_account
+      - description
+      - entry_date
+      - expense_account
+      - expensed_value
+      - id
+      - inventory_value
+      - lines
+      - method
+      - receipt
+      - receipt_reference
+      - reference
+      - reversal_reason
+      - reversed
+    LandedCostCreateRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        receipt:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        charge_type:
+          type: string
+          minLength: 1
+          maxLength: 12
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+        method:
+          type: string
+          minLength: 1
+          maxLength: 10
+        amount:
+          type: string
+          minLength: 1
+          maxLength: 24
+        credit_account:
+          type: integer
+        expense_account:
+          type: integer
+          nullable: true
+        entry_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - amount
+      - charge_type
+      - client_key
+      - company
+      - credit_account
+      - method
+      - receipt
+    LandedCostMethodEnum:
+      enum:
+      - value
+      - quantity
+      type: string
+      description: |-
+        * `value` - By value of each line
+        * `quantity` - By quantity of each line
+    LandedLine:
+      type: object
+      properties:
+        receipt_line:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        allocated:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - allocated
+      - receipt_line
+      - sku
+    LandedReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     LoginRequest:
       type: object
       properties:
@@ -10679,6 +10977,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/JournalEntry'
+    PaginatedLandedCostList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LandedCost'
     PaginatedLoyaltyEntryList:
       type: object
       required:
