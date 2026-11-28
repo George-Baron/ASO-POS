@@ -4,11 +4,14 @@ from rest_framework.routers import DefaultRouter
 from apps.inventory.pricing.api import views as pricing_views
 
 from . import views
+from . import warehouse_views as wh
 
 router = DefaultRouter()
 router.register("stock/on-hand", views.StockOnHandViewSet, basename="stock-on-hand")
 router.register("stock/moves", views.StockMoveViewSet, basename="stock-move")
 router.register("inventory/adjustments", views.AdjustmentViewSet, basename="stock-adjustment")
+router.register("inventory/transfers", wh.TransferViewSet, basename="stock-transfer")
+router.register("inventory/counts", wh.CycleCountViewSet, basename="cycle-count")
 
 router.register("pricing/levels", pricing_views.PriceLevelViewSet, basename="price-level")
 router.register("pricing/lists", pricing_views.PriceListViewSet, basename="price-list")

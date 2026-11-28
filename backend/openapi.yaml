@@ -2820,6 +2820,338 @@ paths:
               schema:
                 $ref: '#/components/schemas/Adjustment'
           description: ''
+  /api/v1/inventory/counts/:
+    get:
+      operationId: v1_inventory_counts_list
+      description: Open a count of one location, enter what was counted, finish it.
+        Differences go for approval as a stock adjustment.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCountList'
+          description: ''
+    post:
+      operationId: v1_inventory_counts_create
+      description: Open a count of one location, enter what was counted, finish it.
+        Differences go for approval as a stock adjustment.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountOpenRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CountOpenRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CountOpenRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+  /api/v1/inventory/counts/{id}/:
+    get:
+      operationId: v1_inventory_counts_retrieve
+      description: Open a count of one location, enter what was counted, finish it.
+        Differences go for approval as a stock adjustment.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this cycle count.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+  /api/v1/inventory/counts/{id}/cancel/:
+    post:
+      operationId: v1_inventory_counts_cancel_create
+      description: Open a count of one location, enter what was counted, finish it.
+        Differences go for approval as a stock adjustment.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this cycle count.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WarehouseReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WarehouseReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+  /api/v1/inventory/counts/{id}/counts/:
+    post:
+      operationId: v1_inventory_counts_counts_create
+      description: Open a count of one location, enter what was counted, finish it.
+        Differences go for approval as a stock adjustment.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this cycle count.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountEntriesRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CountEntriesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CountEntriesRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+  /api/v1/inventory/counts/{id}/finish/:
+    post:
+      operationId: v1_inventory_counts_finish_create
+      description: Open a count of one location, enter what was counted, finish it.
+        Differences go for approval as a stock adjustment.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this cycle count.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountNoteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CountNoteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CountNoteRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+  /api/v1/inventory/counts/{id}/refresh/:
+    post:
+      operationId: v1_inventory_counts_refresh_create
+      description: Open a count of one location, enter what was counted, finish it.
+        Differences go for approval as a stock adjustment.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this cycle count.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+  /api/v1/inventory/transfers/:
+    get:
+      operationId: v1_inventory_transfers_list
+      description: Move stock between locations of one branch. Posts at once; undone
+        only by a reversal.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransferList'
+          description: ''
+    post:
+      operationId: v1_inventory_transfers_create
+      description: Move stock between locations of one branch. Posts at once; undone
+        only by a reversal.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/inventory/transfers/{id}/:
+    get:
+      operationId: v1_inventory_transfers_retrieve
+      description: Move stock between locations of one branch. Posts at once; undone
+        only by a reversal.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this stock transfer.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/inventory/transfers/{id}/reverse/:
+    post:
+      operationId: v1_inventory_transfers_reverse_create
+      description: Move stock between locations of one branch. Posts at once; undone
+        only by a reversal.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this stock transfer.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WarehouseReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WarehouseReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
   /api/v1/invitations/:
     get:
       operationId: v1_invitations_list
@@ -7183,7 +7515,7 @@ components:
           readOnly: true
         reason_code:
           allOf:
-          - $ref: '#/components/schemas/ReasonCodeEnum'
+          - $ref: '#/components/schemas/AdjustmentReasonCodeEnum'
           readOnly: true
         memo:
           type: string
@@ -7321,6 +7653,22 @@ components:
         entry_date:
           type: string
           format: date
+    AdjustmentReasonCodeEnum:
+      enum:
+      - count_correction
+      - damage
+      - expired
+      - theft
+      - found
+      - other
+      type: string
+      description: |-
+        * `count_correction` - Count correction
+        * `damage` - Damaged
+        * `expired` - Expired
+        * `theft` - Theft or loss
+        * `found` - Found stock
+        * `other` - Other (explain in the memo)
     ApprovalDecision:
       type: object
       properties:
@@ -8438,6 +8786,140 @@ components:
           type: string
           format: date
           nullable: true
+    Count:
+      type: object
+      description: While a blind count is open the expected quantities and differences
+        are not sent at all.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        location:
+          type: integer
+          readOnly: true
+        location_code:
+          type: string
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+          default: open
+        blind:
+          type: boolean
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        closing_note:
+          type: string
+          readOnly: true
+        adjustment:
+          type: integer
+          readOnly: true
+          nullable: true
+        adjustment_reference:
+          type: string
+          readOnly: true
+        adjustment_status:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - adjustment
+      - adjustment_reference
+      - adjustment_status
+      - blind
+      - branch
+      - closed_at
+      - closing_note
+      - company
+      - created_at
+      - id
+      - lines
+      - location
+      - location_code
+      - memo
+      - reference
+      - status
+    CountEntriesRequest:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountEntryRequest'
+      required:
+      - entries
+    CountEntryRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        batch:
+          type: integer
+          nullable: true
+        counted:
+          type: string
+          minLength: 1
+          maxLength: 24
+      required:
+      - counted
+      - variant
+    CountNoteRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+    CountOpenRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        location:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        blind:
+          type: boolean
+          default: true
+        memo:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - branch
+      - client_key
+      - company
+      - location
     CsrfResponse:
       type: object
       properties:
@@ -9990,6 +10472,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Company'
+    PaginatedCountList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Count'
     PaginatedCustomerList:
       type: object
       required:
@@ -10749,6 +11254,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Terminal'
+    PaginatedTransferList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transfer'
     PaginatedUnitList:
       type: object
       required:
@@ -11941,22 +12469,6 @@ components:
           maxLength: 500
       required:
       - reason
-    ReasonCodeEnum:
-      enum:
-      - count_correction
-      - damage
-      - expired
-      - theft
-      - found
-      - other
-      type: string
-      description: |-
-        * `count_correction` - Count correction
-        * `damage` - Damaged
-        * `expired` - Expired
-        * `theft` - Theft or loss
-        * `found` - Found stock
-        * `other` - Other (explain in the memo)
     ReasonRequest:
       type: object
       properties:
@@ -13823,6 +14335,167 @@ components:
       - company
       - name
       - stock_location
+    Transfer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        reason_code:
+          allOf:
+          - $ref: '#/components/schemas/TransferReasonCodeEnum'
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        reversed_reason:
+          type: string
+          readOnly: true
+        move_reference:
+          type: string
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferLine'
+          readOnly: true
+      required:
+      - branch
+      - company
+      - created_at
+      - created_by
+      - id
+      - lines
+      - memo
+      - move_reference
+      - reason_code
+      - reference
+      - reversed_reason
+      - status
+    TransferCreateRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        reason_code:
+          type: string
+          minLength: 1
+          maxLength: 12
+        memo:
+          type: string
+          default: ''
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferLineInRequest'
+      required:
+      - branch
+      - client_key
+      - company
+      - lines
+      - reason_code
+    TransferLine:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          readOnly: true
+        variant:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        batch:
+          type: integer
+          readOnly: true
+          nullable: true
+        from_location:
+          type: integer
+          readOnly: true
+        from_code:
+          type: string
+          readOnly: true
+        to_location:
+          type: integer
+          readOnly: true
+        to_code:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - batch
+      - from_code
+      - from_location
+      - line_no
+      - quantity
+      - sku
+      - to_code
+      - to_location
+      - variant
+    TransferLineInRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        from_location:
+          type: integer
+        to_location:
+          type: integer
+        batch:
+          type: integer
+          nullable: true
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+      required:
+      - from_location
+      - quantity
+      - to_location
+      - variant
+    TransferReasonCodeEnum:
+      enum:
+      - putaway
+      - rebin
+      - replenish
+      - other
+      type: string
+      description: |-
+        * `putaway` - Putaway from receiving
+        * `rebin` - Move to another bin
+        * `replenish` - Replenish a pick location
+        * `other` - Other (explain in the memo)
     TypeEnum:
       enum:
       - asset
@@ -14065,6 +14738,15 @@ components:
       - created_at
       - id
       - name
+    WarehouseReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     WarehouseRequest:
       type: object
       description: |-
