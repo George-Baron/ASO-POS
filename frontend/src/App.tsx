@@ -17,6 +17,7 @@ import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import TillPage from "./pos/TillPage";
 import { ShopPage, ShopOrderPage } from "./pages/shop";
+import { PickListsPage } from "./pages/picking";
 import { LandedCostsPage } from "./pages/landedCost";
 import { CountsPage, TransfersPage } from "./pages/warehouse";
 import { WebOrdersPage, OnlineShopPage } from "./pages/onlineOrders";
@@ -80,6 +81,7 @@ function Gate() {
         <Route path="loyalty-rule" element={<RequirePermission perm="customers.loyalty.manage"><LoyaltyRulePage /></RequirePermission>} />
         <Route path="till-rules" element={<RequirePermission perm="sales.setup.manage"><TillRulesPage /></RequirePermission>} />
         <Route path="sales-accounts" element={<RequirePermission perm="sales.setup.manage"><SalesAccountsPage /></RequirePermission>} />
+        <Route path="pick-lists" element={<RequirePermission perm="sales.pick.view"><PickListsPage /></RequirePermission>} />
         <Route path="landed-costs" element={<RequirePermission perm="purchasing.landed.view"><LandedCostsPage /></RequirePermission>} />
         <Route path="stock-transfers" element={<RequirePermission perm="inventory.transfer.view"><TransfersPage /></RequirePermission>} />
         <Route path="cycle-counts" element={<RequirePermission perm="inventory.count.view"><CountsPage /></RequirePermission>} />

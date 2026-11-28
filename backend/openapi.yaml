@@ -5757,6 +5757,238 @@ paths:
               schema:
                 $ref: '#/components/schemas/SalesOrder'
           description: ''
+  /api/v1/sales/pick-lists/:
+    get:
+      operationId: v1_sales_pick_lists_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPickListList'
+          description: ''
+    post:
+      operationId: v1_sales_pick_lists_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/sales/pick-lists/{id}/:
+    get:
+      operationId: v1_sales_pick_lists_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pick list.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/sales/pick-lists/{id}/cancel/:
+    post:
+      operationId: v1_sales_pick_lists_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pick list.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/sales/pick-lists/{id}/dispatch/:
+    post:
+      operationId: v1_sales_pick_lists_dispatch_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pick list.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DispatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DispatchRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/sales/pick-lists/{id}/pack/:
+    post:
+      operationId: v1_sales_pick_lists_pack_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pick list.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PackRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PackRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/sales/pick-lists/{id}/picked/:
+    post:
+      operationId: v1_sales_pick_lists_picked_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pick list.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/sales/pick-lists/{id}/picks/:
+    post:
+      operationId: v1_sales_pick_lists_picks_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pick list.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickEntriesRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickEntriesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickEntriesRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
   /api/v1/sales/posting-accounts/:
     get:
       operationId: v1_sales_posting_accounts_retrieve
@@ -9354,6 +9586,19 @@ components:
       - name
       - terminal
       - terminal_code
+    DispatchRequest:
+      type: object
+      properties:
+        carrier:
+          type: string
+          minLength: 1
+          maxLength: 100
+        waybill:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - carrier
     DocLineInRequest:
       type: object
       properties:
@@ -10471,6 +10716,19 @@ components:
           type: boolean
       required:
       - name
+    PackRequest:
+      type: object
+      properties:
+        packages:
+          type: string
+          minLength: 1
+          maxLength: 6
+        note:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - packages
     PaginatedAccountList:
       type: object
       required:
@@ -11138,6 +11396,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Payment'
+    PaginatedPickListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickList'
     PaginatedPriceLevelList:
       type: object
       required:
@@ -12225,6 +12506,145 @@ components:
           additionalProperties: {}
       required:
       - permissions
+    PickCreateRequest:
+      type: object
+      properties:
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        order:
+          type: integer
+          nullable: true
+        web_order:
+          type: integer
+          nullable: true
+      required:
+      - client_key
+    PickEntriesRequest:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickEntryRequest'
+      required:
+      - entries
+    PickEntryRequest:
+      type: object
+      properties:
+        line_no:
+          type: integer
+        picked:
+          type: string
+          minLength: 1
+          maxLength: 24
+        short_reason:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - line_no
+      - picked
+    PickList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+          default: open
+        order:
+          type: integer
+          readOnly: true
+          nullable: true
+        web_order:
+          type: integer
+          readOnly: true
+          nullable: true
+        order_reference:
+          type: string
+          readOnly: true
+        order_kind:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        delivery_address:
+          type: string
+          readOnly: true
+        packages:
+          type: integer
+          readOnly: true
+          nullable: true
+        pack_note:
+          type: string
+          readOnly: true
+        carrier:
+          type: string
+          readOnly: true
+        waybill:
+          type: string
+          readOnly: true
+        dispatched_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        closing_note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - branch
+      - carrier
+      - closing_note
+      - company
+      - created_at
+      - customer_name
+      - delivery_address
+      - dispatched_at
+      - id
+      - lines
+      - order
+      - order_kind
+      - order_reference
+      - pack_note
+      - packages
+      - reference
+      - status
+      - waybill
+      - web_order
+    PickReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     PostingAccountsRequest:
       type: object
       properties:

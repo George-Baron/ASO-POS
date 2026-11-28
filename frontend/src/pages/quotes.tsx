@@ -4,6 +4,7 @@ import { useAuth } from "../lib/auth";
 import { errorText } from "../lib/errors";
 import { label, money, trimDecimal } from "../lib/format";
 import { useList } from "../components/useList";
+import { StartPicking } from "./picking";
 import VariantPicker, { type VariantOption } from "../components/VariantPicker";
 
 const uuid = () => crypto.randomUUID();
@@ -148,6 +149,7 @@ export function SalesOrdersPage() {
             <FragmentRow key={o.id}>
               <tr><td><button className="link" aria-label={`Open ${o.reference}`} onClick={() => setOpen(open === o.id ? null : o.id)}>{o.reference}</button></td><td>{o.customer_name}</td><td>{o.promised_date ?? "—"}</td><td>{money(o.total)}</td><td>{tag(o.status)}</td>
                 <td>{can("sales.order.manage") && o.status === "open" && <>
+                  <StartPicking kind="order" id={o.id} reference={o.reference} onDone={reload} />{" "}
                   <button aria-label={`Fulfil ${o.reference}`} onClick={() => void act(o, "fulfil", {})}>Fulfilled</button>{" "}
                   <button className="secondary" aria-label={`Cancel ${o.reference}`} onClick={() => cancel(o)}>Cancel</button></>}</td></tr>
               {open === o.id && <tr><td colSpan={6}><Lines rows={o.lines} />{o.quotation_reference && <p className="muted">From quotation {o.quotation_reference}</p>}{o.closing_note && <p className="muted">Note: {o.closing_note}</p>}</td></tr>}

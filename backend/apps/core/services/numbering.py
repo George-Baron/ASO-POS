@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from apps.core.models import Branch, Company, NumberSequence
 
-DEFAULT_PREFIXES = {"journal": "JNL", "stock_adjustment": "ADJ", "stock_move": "STK", "stock_transfer": "TRF", "cycle_count": "CNT", "approval": "APR", "invoice": "INV", "sales_order": "SO", "quotation": "QUO", "customer_receipt": "RCT", "web_order": "WEB", "purchase_order": "PO", "goods_receipt": "GRN", "landed_cost": "LC", "sale_return": "RET", "sale_void": "VOID", "supplier_bill": "BILL", "supplier_payment": "PAY"}
+DEFAULT_PREFIXES = {"journal": "JNL", "stock_adjustment": "ADJ", "stock_move": "STK", "stock_transfer": "TRF", "cycle_count": "CNT", "approval": "APR", "invoice": "INV", "sales_order": "SO", "quotation": "QUO", "customer_receipt": "RCT", "web_order": "WEB", "pick_list": "PCK", "purchase_order": "PO", "goods_receipt": "GRN", "landed_cost": "LC", "sale_return": "RET", "sale_void": "VOID", "supplier_bill": "BILL", "supplier_payment": "PAY"}
 
 
 def _period_key(reset: str, on: date) -> str:

@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import quote_views, receivable_views, store_views, views
+from . import pick_views, quote_views, receivable_views, store_views, views
 
 router = DefaultRouter()
 router.register("sales/terminals", views.TerminalViewSet, basename="terminal")
@@ -13,6 +13,7 @@ router.register("sales/quotations", quote_views.QuotationViewSet, basename="quot
 router.register("sales/orders", quote_views.SalesOrderViewSet, basename="salesorder")
 router.register("sales/invoices", receivable_views.InvoiceViewSet, basename="salesinvoice")
 router.register("sales/customer-receipts", receivable_views.ReceiptViewSet, basename="customerreceipt")
+router.register("sales/pick-lists", pick_views.PickListViewSet, basename="picklist")
 router.register("sales/web-orders", store_views.WebOrderViewSet, basename="weborder")
 router.register("sales/devices", views.DeviceViewSet, basename="device")
 

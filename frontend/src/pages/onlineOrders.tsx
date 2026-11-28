@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { errorText } from "../lib/errors";
 import { label, money, trimDecimal } from "../lib/format";
+import { StartPicking } from "./picking";
 import { useList } from "../components/useList";
 
 interface WLine { line_no: number; sku: string; name: string; quantity: string; unit_price: string; line_subtotal: string; line_tax: string }
@@ -34,6 +35,7 @@ export function WebOrdersPage() {
                 <td>{o.customer_name}</td><td>{money(o.total)}</td><td><span className={`badge ${BADGE[o.status] ?? ""}`}>{label(o.status)}</span></td><td>{o.receipt_no || "—"}</td>
                 <td>{manage && <>
                   {o.status === "paid" && !o.receipt_no && <button aria-label={`Retry posting ${o.reference}`} onClick={() => void act(o, "retry-posting")}>Retry posting</button>}{" "}
+                  {o.status === "paid" && o.receipt_no && <StartPicking kind="web_order" id={o.id} reference={o.reference} />}{" "}
                   {o.status === "paid" && o.receipt_no && <button aria-label={`Dispatch ${o.reference}`} onClick={() => void act(o, "dispatch")}>Dispatch</button>}{" "}
                   {o.status === "dispatched" && <button aria-label={`Delivered ${o.reference}`} onClick={() => void act(o, "deliver")}>Delivered</button>}{" "}
                   {o.status === "pending_payment" && <button className="secondary" aria-label={`Cancel ${o.reference}`} onClick={() => cancel(o)}>Cancel</button>}</>}</td></tr>

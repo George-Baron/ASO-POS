@@ -51,6 +51,8 @@ PERMISSIONS: dict[str, str] = {
     "sales.invoice.reverse": "Reverse a customer invoice that has no receipts",
     "sales.receipt.create": "Record money received against a customer invoice",
     "sales.receipt.reverse": "Reverse a customer receipt",
+    "sales.pick.view": "View pick lists (picking, packing and dispatching orders)",
+    "sales.pick.manage": "Create pick lists, record picks, pack and dispatch orders",
     "sales.web.view": "View online shop orders",
     "sales.web.manage": "Retry posting, dispatch, deliver or cancel online shop orders",
     "sales.shift.view": "View shifts, drawer counts and cash variances",
