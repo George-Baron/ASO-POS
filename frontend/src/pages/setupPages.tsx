@@ -28,7 +28,7 @@ export function WarehousesPage() {
   );
 }
 
-const KINDS = [["zone", "Zone"], ["bin", "Bin"], ["receiving", "Receiving"], ["packing", "Packing"], ["dispatch", "Dispatch"]].map(([value, label]) => ({ value, label }));
+const KINDS = [["zone", "Zone"], ["bin", "Bin"], ["receiving", "Receiving"], ["packing", "Packing"], ["dispatch", "Dispatch"], ["transit", "In transit (for stock sent between branches)"]].map(([value, label]) => ({ value, label }));
 
 export function LocationsPage() {
   return (

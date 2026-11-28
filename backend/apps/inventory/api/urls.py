@@ -11,6 +11,7 @@ router.register("stock/on-hand", views.StockOnHandViewSet, basename="stock-on-ha
 router.register("stock/moves", views.StockMoveViewSet, basename="stock-move")
 router.register("inventory/adjustments", views.AdjustmentViewSet, basename="stock-adjustment")
 router.register("inventory/transfers", wh.TransferViewSet, basename="stock-transfer")
+router.register("inventory/branch-transfers", wh.BranchTransferViewSet, basename="branch-transfer")
 router.register("inventory/counts", wh.CycleCountViewSet, basename="cycle-count")
 
 router.register("pricing/levels", pricing_views.PriceLevelViewSet, basename="price-level")

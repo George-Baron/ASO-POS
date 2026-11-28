@@ -2820,6 +2820,161 @@ paths:
               schema:
                 $ref: '#/components/schemas/Adjustment'
           description: ''
+  /api/v1/inventory/branch-transfers/:
+    get:
+      operationId: v1_inventory_branch_transfers_list
+      description: Stock sent between branches. People at either end can see it; the
+        sender ships, the receiver receives.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBranchTransferList'
+          description: ''
+    post:
+      operationId: v1_inventory_branch_transfers_create
+      description: Stock sent between branches. People at either end can see it; the
+        sender ships, the receiver receives.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShipRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShipRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchTransfer'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchTransfer'
+          description: ''
+  /api/v1/inventory/branch-transfers/{id}/:
+    get:
+      operationId: v1_inventory_branch_transfers_retrieve
+      description: Stock sent between branches. People at either end can see it; the
+        sender ships, the receiver receives.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this branch transfer.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchTransfer'
+          description: ''
+  /api/v1/inventory/branch-transfers/{id}/close-short/:
+    post:
+      operationId: v1_inventory_branch_transfers_close_short_create
+      description: Stock sent between branches. People at either end can see it; the
+        sender ships, the receiver receives.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this branch transfer.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WarehouseReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WarehouseReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchTransfer'
+          description: ''
+  /api/v1/inventory/branch-transfers/{id}/receive/:
+    post:
+      operationId: v1_inventory_branch_transfers_receive_create
+      description: Stock sent between branches. People at either end can see it; the
+        sender ships, the receiver receives.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this branch transfer.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReceiveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReceiveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchTransfer'
+          description: ''
   /api/v1/inventory/counts/:
     get:
       operationId: v1_inventory_counts_list
@@ -8874,6 +9029,116 @@ components:
       - code
       - company
       - name
+    BranchTransfer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        from_branch:
+          type: integer
+          readOnly: true
+        from_branch_name:
+          type: string
+          readOnly: true
+        to_branch:
+          type: integer
+          readOnly: true
+        to_branch_name:
+          type: string
+          readOnly: true
+        transit_location:
+          type: integer
+          readOnly: true
+        transit_code:
+          type: string
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        closing_note:
+          type: string
+          readOnly: true
+        shipped_at:
+          type: string
+          format: date-time
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BranchTransferLine'
+          readOnly: true
+      required:
+      - closing_note
+      - company
+      - from_branch
+      - from_branch_name
+      - id
+      - lines
+      - memo
+      - received_at
+      - reference
+      - shipped_at
+      - status
+      - to_branch
+      - to_branch_name
+      - transit_code
+      - transit_location
+    BranchTransferLine:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          readOnly: true
+        variant:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        batch:
+          type: integer
+          readOnly: true
+          nullable: true
+        from_location:
+          type: integer
+          readOnly: true
+        from_code:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        received:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - batch
+      - from_code
+      - from_location
+      - line_no
+      - quantity
+      - received
+      - sku
+      - variant
     Brand:
       type: object
       properties:
@@ -10959,6 +11224,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Branch'
+    PaginatedBranchTransferList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BranchTransfer'
     PaginatedBrandList:
       type: object
       required:
@@ -13437,6 +13725,35 @@ components:
           maxLength: 500
       required:
       - reason
+    ReceiveEntryRequest:
+      type: object
+      properties:
+        line_no:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        location:
+          type: integer
+      required:
+      - line_no
+      - location
+      - quantity
+    ReceiveRequest:
+      type: object
+      properties:
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiveEntryRequest'
+      required:
+      - client_key
+      - entries
     RejectedSale:
       type: object
       properties:
@@ -14607,6 +14924,54 @@ components:
       - terminal
       - terminal_code
       - variance
+    ShipLineInRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        from_location:
+          type: integer
+        batch:
+          type: integer
+          nullable: true
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+      required:
+      - from_location
+      - quantity
+      - variant
+    ShipRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        from_branch:
+          type: integer
+        to_branch:
+          type: integer
+        transit_location:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        memo:
+          type: string
+          default: ''
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipLineInRequest'
+      required:
+      - client_key
+      - company
+      - from_branch
+      - lines
+      - to_branch
+      - transit_location
     StockLocation:
       type: object
       description: |-
@@ -14664,6 +15029,7 @@ components:
       - receiving
       - packing
       - dispatch
+      - transit
       type: string
       description: |-
         * `zone` - Zone
@@ -14671,6 +15037,7 @@ components:
         * `receiving` - Receiving
         * `packing` - Packing
         * `dispatch` - Dispatch
+        * `transit` - In transit
     StockLocationRequest:
       type: object
       description: |-

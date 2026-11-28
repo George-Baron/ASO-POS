@@ -229,3 +229,120 @@ class CycleCountViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Scoped
         c = self.get_object()
         svc.cancel_count(actor=request.user, count=c, reason=body.validated_data["reason"])
         return self._out(c)
+
+
+# ---- stock sent between branches ------------------------------------------------------------------------------------
+from django.db.models import Q  # noqa: E402
+
+from apps.core.models.scoping import compute_scope  # noqa: E402
+from apps.inventory.models import BranchTransfer, BranchTransferLine  # noqa: E402
+
+
+class BranchTransferLineSerializer(serializers.ModelSerializer):
+    sku = serializers.CharField(source="variant.sku", read_only=True)
+    from_code = serializers.CharField(source="from_location.code", read_only=True)
+
+    class Meta:
+        model = BranchTransferLine
+        fields = ["line_no", "variant", "sku", "batch", "from_location", "from_code", "quantity", "received"]
+        read_only_fields = fields
+
+
+class BranchTransferSerializer(serializers.ModelSerializer):
+    from_branch_name = serializers.CharField(source="from_branch.name", read_only=True)
+    to_branch_name = serializers.CharField(source="to_branch.name", read_only=True)
+    transit_code = serializers.CharField(source="transit_location.code", read_only=True)
+    lines = BranchTransferLineSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = BranchTransfer
+        fields = ["id", "company", "from_branch", "from_branch_name", "to_branch", "to_branch_name", "transit_location", "transit_code", "reference", "status", "memo",
+                  "closing_note", "shipped_at", "received_at", "lines"]
+        read_only_fields = fields
+
+
+class ShipLineInSerializer(serializers.Serializer):
+    variant = serializers.IntegerField()
+    from_location = serializers.IntegerField()
+    batch = serializers.IntegerField(required=False, allow_null=True, default=None)
+    quantity = serializers.CharField(max_length=24)
+
+
+class ShipSerializer(serializers.Serializer):
+    company = serializers.IntegerField()
+    from_branch = serializers.IntegerField()
+    to_branch = serializers.IntegerField()
+    transit_location = serializers.IntegerField()
+    client_key = serializers.CharField(max_length=64)
+    memo = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    lines = ShipLineInSerializer(many=True)
+
+
+class ReceiveEntrySerializer(serializers.Serializer):
+    line_no = serializers.IntegerField()
+    quantity = serializers.CharField(max_length=24)
+    location = serializers.IntegerField()
+
+
+class ReceiveSerializer(serializers.Serializer):
+    client_key = serializers.CharField(max_length=64)
+    entries = ReceiveEntrySerializer(many=True)
+
+
+class BranchTransferViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, ScopedViewSet):
+    """Stock sent between branches. People at either end can see it; the sender ships, the receiver receives."""
+
+    model, serializer_class = BranchTransfer, BranchTransferSerializer
+    http_method_names = ["get", "post", "head", "options"]
+    permission_map = {"list": "inventory.branchtransfer.view", "retrieve": "inventory.branchtransfer.view", "create": "inventory.branchtransfer.ship",
+                      "receive": "inventory.branchtransfer.receive", "close_short": "inventory.branchtransfer.receive"}
+
+    def get_queryset(self):
+        u = self.request.user
+        sent = BranchTransfer.objects.for_user(u).values("pk")
+        sc = compute_scope(u)
+        inbound = Q(to_branch_id__in=sc.branches) | Q(company_id__in=sc.full_companies)
+        qs = BranchTransfer.objects.unscoped().filter(Q(pk__in=sent) | inbound)
+        lines = BranchTransferLine.objects.unscoped().select_related("variant", "from_location").order_by("line_no")
+        return qs.select_related("from_branch", "to_branch", "transit_location").prefetch_related(Prefetch("lines", queryset=lines)).order_by("-shipped_at", "-pk")
+
+    def check_object_permissions(self, request, obj):
+        if self.action in ("receive", "close_short"):
+            return  # the receiving branch is not the object's scope branch; the service checks the permission at the receiving branch
+        super().check_object_permissions(request, obj)
+
+    def _out(self, t, code=status.HTTP_200_OK):
+        return Response(BranchTransferSerializer(self.get_queryset().get(pk=t.pk)).data, status=code)
+
+    @extend_schema(request=ShipSerializer, responses={201: BranchTransferSerializer, 200: BranchTransferSerializer})
+    def create(self, request, *args, **kwargs):
+        body = ShipSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        company, src = _scope(request, d["company"], d["from_branch"])
+        dest = Branch.objects.unscoped().filter(pk=d["to_branch"], company=company).first()
+        transit = StockLocation.objects.unscoped().filter(pk=d["transit_location"], company=company).first()
+        if dest is None or transit is None:
+            raise ValidationFailure("Unknown receiving branch or location.", code="unknown_scope")
+        t, created = svc.ship_transfer(actor=request.user, company=company, from_branch=src, to_branch=dest, transit_location=transit, client_key=d["client_key"],
+                                       memo=d["memo"], lines=[svc.ShipLineIn(x["variant"], x["from_location"], x["quantity"], x["batch"]) for x in d["lines"]])
+        return self._out(t, status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    @extend_schema(request=ReceiveSerializer, responses={200: BranchTransferSerializer})
+    @action(detail=True, methods=["post"])
+    def receive(self, request, pk=None):
+        body = ReceiveSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        t = self.get_object()
+        svc.receive_transfer(actor=request.user, transfer=t, client_key=body.validated_data["client_key"],
+                             entries=[svc.ReceiveIn(x["line_no"], x["quantity"], x["location"]) for x in body.validated_data["entries"]])
+        return self._out(t)
+
+    @extend_schema(request=WarehouseReasonSerializer, responses={200: BranchTransferSerializer})
+    @action(detail=True, methods=["post"], url_path="close-short")
+    def close_short(self, request, pk=None):
+        body = WarehouseReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        t = self.get_object()
+        svc.close_short(actor=request.user, transfer=t, reason=body.validated_data["reason"])
+        return self._out(t)

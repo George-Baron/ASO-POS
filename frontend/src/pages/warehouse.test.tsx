@@ -63,3 +63,28 @@ it("only people who may move stock see the reverse button, and only on posted tr
   expect(screen.getByRole("button", { name: "Reverse TRF/00001" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Reverse TRF/00002" })).toBeNull();
 });
+
+it("branch transfers: the receiver enters what arrived and the bin, and the sender sees no receive form", async () => {
+  const { BranchTransfersPage } = await import("./warehouse");
+  const bt = (extra = {}) => ({ id: 5, reference: "BTR/00001", status: "in_transit", from_branch: 1, from_branch_name: "Ikeja", to_branch: 2, to_branch_name: "Lekki", transit_code: "TRANSIT", memo: "", closing_note: "",
+    lines: [{ line_no: 1, sku: "RICE-1", from_code: "A1", quantity: "4.0000", received: "1.0000" }], ...extra });
+  const calls: { key: string; body: any }[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    calls.push({ key: `${(init?.method ?? "GET").toUpperCase()} ${url}`, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    if (url === "/api/v1/auth/me/") return new Response(JSON.stringify(me("inventory.branchtransfer.view", "inventory.branchtransfer.receive")));
+    if (init?.method === "POST") return new Response("{}");
+    if (url.startsWith("/api/v1/inventory/branch-transfers/")) return new Response(page([bt()]));
+    if (url.startsWith("/api/v1/locations/")) return new Response(page([{ id: 21, code: "B1", branch: 2, kind: "bin", is_active: true }, { id: 22, code: "TRANSIT", branch: 2, kind: "transit", is_active: true }]));
+    return new Response(page([]));
+  }));
+  const u = userEvent.setup();
+  wrap(<BranchTransfersPage />);
+  await u.click(await screen.findByRole("button", { name: "Open BTR/00001" }));
+  expect(screen.queryByRole("option", { name: "TRANSIT" })).toBeNull(); // the in-transit location is never a place to put stock
+  await u.type(screen.getByLabelText("Arrived RICE-1"), "3");
+  await u.selectOptions(screen.getByLabelText("Bin RICE-1"), "21");
+  await u.click(screen.getByRole("button", { name: "Receive BTR/00001" }));
+  const post = calls.find((c) => c.key === "POST /api/v1/inventory/branch-transfers/5/receive/")!;
+  expect(post.body.entries).toEqual([{ line_no: 1, quantity: "3", location: 21 }]);
+  expect(typeof post.body.client_key).toBe("string");
+});

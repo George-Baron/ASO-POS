@@ -314,3 +314,148 @@ def cancel_count(*, actor, count: CycleCount, reason: str) -> CycleCount:
         c.save(update_fields=["status", "closing_note", "closed_at"])
         audit.record(action="inventory.count.cancelled", actor=actor, obj=c, extra={"reason": reason})
     return c
+
+
+# ---- stock sent between branches ------------------------------------------------------------------------------------
+from apps.inventory.models import BranchTransfer, BranchTransferLine, BranchTransferReceipt  # noqa: E402
+
+B_VIEW, B_SHIP, B_RECEIVE = "inventory.branchtransfer.view", "inventory.branchtransfer.ship", "inventory.branchtransfer.receive"
+
+
+@dataclass(frozen=True)
+class ShipLineIn:
+    variant_id: int
+    from_location_id: int
+    quantity: Decimal | str
+    batch_id: int | None = None
+
+
+@dataclass(frozen=True)
+class ReceiveIn:
+    line_no: int
+    quantity: Decimal | str
+    location_id: int
+
+
+def ship_transfer(*, actor, company: Company, from_branch: Branch, to_branch: Branch, transit_location: StockLocation, client_key: str, memo: str = "",
+                  lines: list[ShipLineIn]) -> tuple[BranchTransfer, bool]:
+    """Send stock to another branch. It leaves the source bins now and waits in the receiving branch's transit location."""
+    rbac.require_perm(actor, B_SHIP, company.pk, from_branch.pk)
+    if from_branch.company_id != company.pk or to_branch.company_id != company.pk:
+        raise ValidationFailure("Both branches must belong to the company.", code="company_mismatch")
+    if from_branch.pk == to_branch.pk:
+        raise ValidationFailure("Choose a different branch to send to. Use a stock transfer inside one branch.", code="same_branch")
+    key = (client_key or "").strip()
+    if not key:
+        raise ValidationFailure("A client key is required.", code="client_key_required")
+    if not lines:
+        raise ValidationFailure("Add at least one line.", code="no_lines")
+    if len(lines) > MAX_LINES:
+        raise ValidationFailure(f"At most {MAX_LINES} lines per transfer.", code="too_many_lines")
+    t = transit_location
+    if t.company_id != company.pk or t.branch_id != to_branch.pk or t.kind != StockLocation.TRANSIT or not t.is_active:
+        raise ValidationFailure("Choose an active in-transit location of the receiving branch.", code="bad_transit_location")
+    clean = []
+    for i, ln in enumerate(lines, 1):
+        qty = _dec(ln.quantity, f"Line {i}: quantity", "bad_quantity")
+        if qty <= 0:
+            raise ValidationFailure(f"Line {i}: quantity must be above zero.", code="bad_quantity")
+        clean.append(ShipLineIn(ln.variant_id, ln.from_location_id, qty, ln.batch_id))
+    h = hashlib.sha256(json.dumps([from_branch.pk, to_branch.pk, t.pk, memo.strip(), [[c.variant_id, c.from_location_id, str(c.quantity), c.batch_id] for c in clean]],
+                                  separators=(",", ":")).encode()).hexdigest()
+    if (ex := BranchTransfer.objects.unscoped().filter(company=company, client_key=key).first()) is not None:
+        return _replay_branch(ex, h)
+    try:
+        with transaction.atomic():
+            move = ledger.post_move(
+                actor=actor, company=company, branch=from_branch, move_type="transfer", source_type="branch_transfer_out", source_id=key,
+                memo=memo.strip()[:500] or "Sent to another branch",
+                lines=[ledger.Line(variant_id=c.variant_id, quantity=c.quantity, from_location_id=c.from_location_id, to_location_id=t.pk, batch_id=c.batch_id) for c in clean])
+            bt = BranchTransfer.objects.unscoped().create(
+                company=company, from_branch=from_branch, to_branch=to_branch, transit_location=t, client_key=key, request_hash=h, memo=memo.strip()[:500],
+                ship_move=move, shipped_by=actor, reference=numbering.allocate(company=company, doc_type="branch_transfer", branch=from_branch))
+            BranchTransferLine.objects.unscoped().bulk_create([
+                BranchTransferLine(transfer=bt, line_no=i, variant_id=c.variant_id, batch_id=c.batch_id, from_location_id=c.from_location_id, quantity=c.quantity)
+                for i, c in enumerate(clean, 1)])
+            audit.record(action="inventory.branch_transfer.shipped", actor=actor, obj=bt,
+                         after={"reference": bt.reference, "from": from_branch.code, "to": to_branch.code, "lines": len(clean), "move": move.reference})
+    except IntegrityError:
+        if (ex := BranchTransfer.objects.unscoped().filter(company=company, client_key=key).first()) is not None:
+            return _replay_branch(ex, h)
+        raise
+    return bt, True
+
+
+def _replay_branch(bt: BranchTransfer, h: str) -> tuple[BranchTransfer, bool]:
+    if bt.request_hash != h:
+        raise Conflict("That client key was already used for a different transfer.", code="key_reused")
+    return bt, False
+
+
+def receive_transfer(*, actor, transfer: BranchTransfer, client_key: str, entries: list[ReceiveIn]) -> tuple[BranchTransfer, bool]:
+    """Book what arrived into bins of the receiving branch. Partial receipts are fine; the transfer completes when every line is in."""
+    rbac.require_perm(actor, B_RECEIVE, transfer.company_id, transfer.to_branch_id)
+    key = (client_key or "").strip()
+    if not key:
+        raise ValidationFailure("A client key is required.", code="client_key_required")
+    if not entries:
+        raise ValidationFailure("Nothing to receive.", code="no_entries")
+    with transaction.atomic():
+        bt = BranchTransfer.objects.unscoped().select_for_update().get(pk=transfer.pk)
+        if BranchTransferReceipt.objects.unscoped().filter(transfer=bt, client_key=key).exists():
+            return bt, False  # the same receiving round, sent again
+        if bt.status != "in_transit":
+            raise Conflict("This transfer has already been received.", code="already_received")
+        lines = {x.line_no: x for x in BranchTransferLine.objects.unscoped().select_for_update().filter(transfer=bt)}
+        locs = {x.pk: x for x in StockLocation.objects.unscoped().filter(pk__in={e.location_id for e in entries})}
+        todo: dict[int, Decimal] = {}
+        for e in entries:
+            ln = lines.get(e.line_no)
+            if ln is None:
+                raise ValidationFailure(f"There is no line {e.line_no} on this transfer.", code="unknown_line")
+            qty = _dec(e.quantity, f"Line {e.line_no}: quantity", "bad_quantity")
+            if qty <= 0:
+                raise ValidationFailure(f"Line {e.line_no}: quantity must be above zero.", code="bad_quantity")
+            loc = locs.get(e.location_id)
+            if loc is None or loc.company_id != bt.company_id or loc.branch_id != bt.to_branch_id or not loc.is_active:
+                raise ValidationFailure("Put the stock into an active location of the receiving branch.", code="bad_location")
+            if loc.pk == bt.transit_location_id:
+                raise ValidationFailure("Choose a bin, not the in-transit location.", code="bad_location")
+            todo[ln.line_no] = todo.get(ln.line_no, ZERO) + qty
+            if todo[ln.line_no] > ln.quantity - ln.received:
+                raise ValidationFailure(f"Line {e.line_no}: only {ln.quantity - ln.received:f} is still to be received.", code="over_receipt")
+        branch = Branch.objects.unscoped().get(pk=bt.to_branch_id)
+        company = Company.objects.unscoped().get(pk=bt.company_id)
+        move = ledger.post_move(
+            actor=actor, company=company, branch=branch, move_type="transfer", source_type="branch_transfer_in", source_id=f"{bt.pk}:{key}",
+            memo=f"Received {bt.reference}",
+            lines=[ledger.Line(variant_id=lines[e.line_no].variant_id, quantity=_dec(e.quantity, "quantity", "bad_quantity"), from_location_id=bt.transit_location_id,
+                               to_location_id=e.location_id, batch_id=lines[e.line_no].batch_id) for e in entries])
+        for e in entries:
+            q = _dec(e.quantity, "quantity", "bad_quantity")
+            ln = lines[e.line_no]
+            ln.received += q
+            BranchTransferReceipt.objects.unscoped().create(transfer=bt, line=ln, client_key=key, location_id=e.location_id, quantity=q, move=move, received_by=actor)
+        for ln in {id(x): x for x in (lines[e.line_no] for e in entries)}.values():
+            ln.save(update_fields=["received"])
+        if all(x.received == x.quantity for x in lines.values()):
+            bt.status, bt.received_at = "received", timezone.now()
+            bt.save(update_fields=["status", "received_at"])
+        audit.record(action="inventory.branch_transfer.received", actor=actor, obj=bt, extra={"status": bt.status, "lines": len(entries), "move": move.reference})
+    return bt, True
+
+
+def close_short(*, actor, transfer: BranchTransfer, reason: str) -> BranchTransfer:
+    """Accept that the rest of a transfer will not arrive. The missing stock stays in the transit location until it is written off with a stock adjustment."""
+    rbac.require_perm(actor, B_RECEIVE, transfer.company_id, transfer.to_branch_id)
+    reason = (reason or "").strip()[:500]
+    if not reason:
+        raise ValidationFailure("A reason is required.", code="reason_required")
+    with transaction.atomic():
+        bt = BranchTransfer.objects.unscoped().select_for_update().get(pk=transfer.pk)
+        if bt.status != "in_transit":
+            raise Conflict("This transfer has already been received.", code="already_received")
+        bt.status, bt.received_at, bt.closing_note = "received", timezone.now(), f"Closed short: {reason}"
+        bt.save(update_fields=["status", "received_at", "closing_note"])
+        audit.record(action="inventory.branch_transfer.closed_short", actor=actor, obj=bt, extra={"reason": reason})
+    return bt

@@ -16,6 +16,7 @@ export const NAV: NavItem[] = [
   { to: "/inventory-accounts", label: "Inventory accounts", permission: "inventory.setup.manage", group: "Inventory" },
   { to: "/stock-moves", label: "Stock movements", permission: "inventory.stock.view", group: "Inventory" },
   { to: "/stock-transfers", label: "Stock transfers", permission: "inventory.transfer.view", group: "Inventory" },
+  { to: "/branch-transfers", label: "Stock between branches", permission: "inventory.branchtransfer.view", group: "Inventory" },
   { to: "/cycle-counts", label: "Cycle counts", permission: "inventory.count.view", group: "Inventory" },
   { to: "/adjustments", label: "Adjustments", permission: "inventory.adjustment.view", group: "Inventory" },
   { to: "/products", label: "Products", permission: "catalog.product.view", group: "Catalogue" },

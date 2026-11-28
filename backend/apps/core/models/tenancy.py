@@ -86,8 +86,8 @@ class StockLocation(ScopedModel, TimeStamped):
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="stock_locations")
     warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="locations")
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
-    ZONE, BIN, RECEIVING, PACKING, DISPATCH = "zone", "bin", "receiving", "packing", "dispatch"
-    KINDS = [(ZONE, "Zone"), (BIN, "Bin"), (RECEIVING, "Receiving"), (PACKING, "Packing"), (DISPATCH, "Dispatch")]
+    ZONE, BIN, RECEIVING, PACKING, DISPATCH, TRANSIT = "zone", "bin", "receiving", "packing", "dispatch", "transit"
+    KINDS = [(ZONE, "Zone"), (BIN, "Bin"), (RECEIVING, "Receiving"), (PACKING, "Packing"), (DISPATCH, "Dispatch"), (TRANSIT, "In transit")]
 
     code = models.CharField(max_length=40)
     name = models.CharField(max_length=200)

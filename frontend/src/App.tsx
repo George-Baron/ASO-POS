@@ -19,7 +19,7 @@ import TillPage from "./pos/TillPage";
 import { ShopPage, ShopOrderPage } from "./pages/shop";
 import { PickListsPage } from "./pages/picking";
 import { LandedCostsPage } from "./pages/landedCost";
-import { CountsPage, TransfersPage } from "./pages/warehouse";
+import { BranchTransfersPage, CountsPage, TransfersPage } from "./pages/warehouse";
 import { WebOrdersPage, OnlineShopPage } from "./pages/onlineOrders";
 import MfaEnrol from "./pages/MfaEnrol";
 import SimpleList from "./pages/SimpleList";
@@ -84,6 +84,7 @@ function Gate() {
         <Route path="pick-lists" element={<RequirePermission perm="sales.pick.view"><PickListsPage /></RequirePermission>} />
         <Route path="landed-costs" element={<RequirePermission perm="purchasing.landed.view"><LandedCostsPage /></RequirePermission>} />
         <Route path="stock-transfers" element={<RequirePermission perm="inventory.transfer.view"><TransfersPage /></RequirePermission>} />
+        <Route path="branch-transfers" element={<RequirePermission perm="inventory.branchtransfer.view"><BranchTransfersPage /></RequirePermission>} />
         <Route path="cycle-counts" element={<RequirePermission perm="inventory.count.view"><CountsPage /></RequirePermission>} />
         <Route path="online-orders" element={<RequirePermission perm="sales.web.view"><WebOrdersPage /></RequirePermission>} />
         <Route path="online-shop" element={<RequirePermission perm="sales.setup.manage"><OnlineShopPage /></RequirePermission>} />
