@@ -1,6 +1,6 @@
 # Batch 2 report (branch `batch-2`), in progress
 
-Updated 2026-11-28. Built so far: customer screens, supplier bills and payments, sales quotations and customer orders, finance slice 1 (customer invoices and receipts), finance slice 2 (bank reconciliation), finance slice 3 (period close, income statement, balance sheet, year-end close), the online shop with Paystack in test mode, and warehouse operations slice 1 (stock transfers, cycle counts), landed cost, pick/pack/dispatch, and stock sent between branches. Passed, failed and not-run are listed separately.
+Updated 2026-11-29. Built so far: customer screens, supplier bills and payments, sales quotations and customer orders, finance slice 1 (customer invoices and receipts), finance slice 2 (bank reconciliation), finance slice 3 (period close, income statement, balance sheet, year-end close), the online shop with Paystack in test mode, and warehouse operations slice 1 (stock transfers, cycle counts), landed cost, pick/pack/dispatch, and stock sent between branches, and manufacturing. Passed, failed and not-run are listed separately.
 
 ## Built
 - **Customers (office):** list, add, edit, points history, manual points correction.
