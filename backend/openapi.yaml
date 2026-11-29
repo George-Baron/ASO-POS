@@ -4168,6 +4168,557 @@ paths:
               schema:
                 $ref: '#/components/schemas/Organisation'
           description: ''
+  /api/v1/payroll/accounts/:
+    get:
+      operationId: v1_payroll_accounts_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: v1_payroll_accounts_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayrollAccountsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayrollAccountsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayrollAccountsRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/payroll/employees/:
+    get:
+      operationId: v1_payroll_employees_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEmployeeList'
+          description: ''
+    post:
+      operationId: v1_payroll_employees_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmployeeCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmployeeCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+  /api/v1/payroll/employees/{id}/:
+    get:
+      operationId: v1_payroll_employees_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this employee.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+    patch:
+      operationId: v1_payroll_employees_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this employee.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+  /api/v1/payroll/rule-sets/:
+    get:
+      operationId: v1_payroll_rule_sets_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRuleSetList'
+          description: ''
+    post:
+      operationId: v1_payroll_rule_sets_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleSetWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RuleSetWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RuleSetWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleSet'
+          description: ''
+  /api/v1/payroll/rule-sets/{id}/:
+    get:
+      operationId: v1_payroll_rule_sets_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this payroll rule set.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleSet'
+          description: ''
+    put:
+      operationId: v1_payroll_rule_sets_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this payroll rule set.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleSetWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RuleSetWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RuleSetWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleSet'
+          description: ''
+  /api/v1/payroll/rule-sets/{id}/copy/:
+    post:
+      operationId: v1_payroll_rule_sets_copy_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this payroll rule set.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleSetCopyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RuleSetCopyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RuleSetCopyRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleSet'
+          description: ''
+  /api/v1/payroll/rule-sets/{id}/review/:
+    post:
+      operationId: v1_payroll_rule_sets_review_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this payroll rule set.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleSet'
+          description: ''
+  /api/v1/payroll/runs/:
+    get:
+      operationId: v1_payroll_runs_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPayRunList'
+          description: ''
+    post:
+      operationId: v1_payroll_runs_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayRunCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayRunCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayRunCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRun'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRun'
+          description: ''
+  /api/v1/payroll/runs/{id}/:
+    get:
+      operationId: v1_payroll_runs_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pay run.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRun'
+          description: ''
+  /api/v1/payroll/runs/{id}/approve/:
+    post:
+      operationId: v1_payroll_runs_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pay run.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRun'
+          description: ''
+  /api/v1/payroll/runs/{id}/calculate/:
+    post:
+      operationId: v1_payroll_runs_calculate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pay run.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRun'
+          description: ''
+  /api/v1/payroll/runs/{id}/cancel/:
+    post:
+      operationId: v1_payroll_runs_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pay run.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayrollReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayrollReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayrollReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRun'
+          description: ''
+  /api/v1/payroll/runs/{id}/pay/:
+    post:
+      operationId: v1_payroll_runs_pay_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pay run.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayRunPayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayRunPayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayRunPayRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRun'
+          description: ''
+  /api/v1/payroll/runs/{id}/post/:
+    post:
+      operationId: v1_payroll_runs_post_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pay run.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRun'
+          description: ''
+  /api/v1/payroll/runs/{id}/reverse/:
+    post:
+      operationId: v1_payroll_runs_reverse_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pay run.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayrollReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayrollReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayrollReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRun'
+          description: ''
   /api/v1/pricing/history/:
     get:
       operationId: v1_pricing_history_list
@@ -8920,6 +9471,33 @@ components:
       - occurred_at
       - request_id
       - terminal_id
+    Band:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        lower:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        upper:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - id
+      - lower
+      - rate
+      - upper
     BankAutoMatchRequest:
       type: object
       properties:
@@ -9739,6 +10317,18 @@ components:
       required:
       - company
       - name
+    CalcEnum:
+      enum:
+      - fixed
+      - percent_of_basic
+      - percent_of_pensionable
+      - percent_of_gross
+      type: string
+      description: |-
+        * `fixed` - Fixed amount
+        * `percent_of_basic` - Percent of basic
+        * `percent_of_pensionable` - Percent of pensionable earnings
+        * `percent_of_gross` - Percent of gross
     CartLineRequest:
       type: object
       properties:
@@ -10039,6 +10629,66 @@ components:
           maxLength: 24
       required:
       - good_quantity
+    Component:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ComponentKindEnum'
+          readOnly: true
+        calc:
+          allOf:
+          - $ref: '#/components/schemas/CalcEnum'
+          readOnly: true
+        rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,4})?$
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        taxable:
+          type: boolean
+          readOnly: true
+        pensionable:
+          type: boolean
+          readOnly: true
+        reduces_taxable:
+          type: boolean
+          readOnly: true
+        expense_account:
+          type: integer
+          readOnly: true
+          nullable: true
+        liability_account:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - amount
+      - calc
+      - code
+      - expense_account
+      - id
+      - kind
+      - liability_account
+      - name
+      - pensionable
+      - rate
+      - reduces_taxable
+      - taxable
     ComponentInRequest:
       type: object
       properties:
@@ -10056,6 +10706,16 @@ components:
       required:
       - quantity
       - variant
+    ComponentKindEnum:
+      enum:
+      - earning
+      - deduction
+      - employer
+      type: string
+      description: |-
+        * `earning` - Earning
+        * `deduction` - Deduction from the employee
+        * `employer` - Employer cost
     ConvertRequest:
       type: object
       properties:
@@ -10540,6 +11200,130 @@ components:
       required:
       - quantity
       - variant
+    Employee:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        department:
+          type: string
+          readOnly: true
+        job_title:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        monthly_basic:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        bank_name:
+          type: string
+          readOnly: true
+        bank_account:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        component_amounts:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - bank_account
+      - bank_name
+      - branch
+      - code
+      - company
+      - component_amounts
+      - department
+      - end_date
+      - full_name
+      - id
+      - is_active
+      - job_title
+      - monthly_basic
+      - phone
+      - start_date
+    EmployeeCreateRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        start_date:
+          type: string
+          format: date
+        monthly_basic:
+          type: string
+          minLength: 1
+          maxLength: 24
+        department:
+          type: string
+          default: ''
+          maxLength: 100
+        job_title:
+          type: string
+          default: ''
+          maxLength: 100
+        phone:
+          type: string
+          default: ''
+          maxLength: 40
+        bank_name:
+          type: string
+          default: ''
+          maxLength: 100
+        bank_account:
+          type: string
+          default: ''
+          maxLength: 40
+        component_amounts:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+      required:
+      - branch
+      - code
+      - company
+      - full_name
+      - monthly_basic
+      - start_date
     EventEnum:
       enum:
       - open
@@ -12206,6 +12990,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Device'
+    PaginatedEmployeeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
     PaginatedFiscalPeriodList:
       type: object
       required:
@@ -12459,6 +13266,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Organisation'
+    PaginatedPayRunList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayRun'
     PaginatedPaymentList:
       type: object
       required:
@@ -12735,6 +13565,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Role'
+    PaginatedRuleSetList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleSet'
     PaginatedSaleList:
       type: object
       required:
@@ -13331,6 +14184,46 @@ components:
         app_version:
           type: string
           maxLength: 40
+    PatchedEmployeeUpdateRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        monthly_basic:
+          type: string
+          minLength: 1
+          maxLength: 24
+        department:
+          type: string
+          maxLength: 100
+        job_title:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 40
+        bank_name:
+          type: string
+          maxLength: 100
+        bank_account:
+          type: string
+          maxLength: 40
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        is_active:
+          type: boolean
+        component_amounts:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
     PatchedOrganisationRequest:
       type: object
       description: |-
@@ -13508,6 +14401,207 @@ components:
           maxLength: 200
         is_active:
           type: boolean
+    PayBandInRequest:
+      type: object
+      properties:
+        lower:
+          type: string
+          minLength: 1
+          maxLength: 24
+        upper:
+          type: string
+          nullable: true
+          maxLength: 24
+        rate:
+          type: string
+          minLength: 1
+          maxLength: 12
+      required:
+      - lower
+      - rate
+    PayComponentInRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 10
+        calc:
+          type: string
+          minLength: 1
+          maxLength: 24
+        rate:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 12
+        amount:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 24
+        taxable:
+          type: boolean
+          default: false
+        pensionable:
+          type: boolean
+          default: false
+        reduces_taxable:
+          type: boolean
+          default: false
+        expense_account:
+          type: integer
+          nullable: true
+        liability_account:
+          type: integer
+          nullable: true
+      required:
+      - calc
+      - code
+      - kind
+      - name
+    PayRun:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        period_start:
+          type: string
+          format: date
+          readOnly: true
+        period_end:
+          type: string
+          format: date
+          readOnly: true
+        rule_set:
+          type: integer
+          readOnly: true
+        rule_set_name:
+          type: string
+          readOnly: true
+        rule_set_status:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        total_gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        total_deductions:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        total_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        total_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        total_employer:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+        approved_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        posted_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        reason:
+          type: string
+          readOnly: true
+        payslips:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payslip'
+          readOnly: true
+      required:
+      - approved_by
+      - branch
+      - company
+      - created_by
+      - id
+      - payslips
+      - period_end
+      - period_start
+      - posted_on
+      - reason
+      - reference
+      - rule_set
+      - rule_set_name
+      - rule_set_status
+      - status
+      - total_deductions
+      - total_employer
+      - total_gross
+      - total_net
+      - total_tax
+    PayRunCreateRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        rule_set:
+          type: integer
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - branch
+      - client_key
+      - company
+      - period_end
+      - period_start
+      - rule_set
+    PayRunPayRequest:
+      type: object
+      properties:
+        from_account:
+          type: integer
+      required:
+      - from_account
     Payment:
       type: object
       properties:
@@ -13626,6 +14720,112 @@ components:
         * `cash` - Cash
         * `card` - Card
         * `transfer` - Bank transfer
+    PayrollAccountsRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        net_pay_payable:
+          type: integer
+        tax_payable:
+          type: integer
+      required:
+      - company
+      - net_pay_payable
+      - tax_payable
+    PayrollReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
+    Payslip:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        employee:
+          type: integer
+          readOnly: true
+        employee_code:
+          type: string
+          readOnly: true
+        employee_name:
+          type: string
+          readOnly: true
+        basic:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        deductions:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        employer_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayslipLine'
+          readOnly: true
+      required:
+      - basic
+      - deductions
+      - employee
+      - employee_code
+      - employee_name
+      - employer_cost
+      - gross
+      - id
+      - lines
+      - net
+      - tax
+    PayslipLine:
+      type: object
+      properties:
+        kind:
+          type: string
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - amount
+      - code
+      - kind
+      - name
     PermissionCatalogue:
       type: object
       properties:
@@ -15156,6 +16356,150 @@ components:
           type: boolean
       required:
       - name
+    RuleSet:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        valid_from:
+          type: string
+          format: date
+          readOnly: true
+        valid_to:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        status:
+          type: string
+          readOnly: true
+        basic_account:
+          type: integer
+          readOnly: true
+        basic_taxable:
+          type: boolean
+          readOnly: true
+        basic_pensionable:
+          type: boolean
+          readOnly: true
+        annual_fixed_relief:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        annual_relief_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          readOnly: true
+        source_note:
+          type: string
+          readOnly: true
+        reviewed_by_name:
+          type: string
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/Component'
+          readOnly: true
+        bands:
+          type: array
+          items:
+            $ref: '#/components/schemas/Band'
+          readOnly: true
+      required:
+      - annual_fixed_relief
+      - annual_relief_percent
+      - bands
+      - basic_account
+      - basic_pensionable
+      - basic_taxable
+      - company
+      - components
+      - id
+      - name
+      - reviewed_at
+      - reviewed_by_name
+      - source_note
+      - status
+      - valid_from
+      - valid_to
+    RuleSetCopyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        valid_from:
+          type: string
+          format: date
+      required:
+      - name
+      - valid_from
+    RuleSetWriteRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        valid_from:
+          type: string
+          format: date
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        basic_account:
+          type: integer
+        basic_taxable:
+          type: boolean
+          default: true
+        basic_pensionable:
+          type: boolean
+          default: true
+        annual_fixed_relief:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 24
+        annual_relief_percent:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 12
+        source_note:
+          type: string
+          default: ''
+          maxLength: 500
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayComponentInRequest'
+        bands:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayBandInRequest'
+      required:
+      - basic_account
+      - name
+      - valid_from
     Sale:
       type: object
       properties:
