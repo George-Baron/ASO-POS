@@ -150,6 +150,30 @@ ignore_imports = [
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "Manufacturing layers: api > services > selectors > models"
+type = "layers"
+layers = [
+    "apps.manufacturing.api",
+    "apps.manufacturing.services",
+    "apps.manufacturing.selectors",
+    "apps.manufacturing.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Manufacturing depends on nothing in sales, customers or purchasing, and nothing depends on it"
+type = "forbidden"
+source_modules = ["apps.manufacturing"]
+forbidden_modules = ["apps.sales", "apps.customers", "apps.purchasing"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No other module depends on manufacturing"
+type = "forbidden"
+source_modules = ["apps.core", "apps.catalog", "apps.inventory", "apps.accounting", "apps.sales", "apps.customers", "apps.purchasing"]
+forbidden_modules = ["apps.manufacturing"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "Customers layers: api > services > selectors > models"
 type = "layers"
 layers = [

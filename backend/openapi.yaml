@@ -3488,6 +3488,461 @@ paths:
               schema:
                 $ref: '#/components/schemas/StockLocation'
           description: ''
+  /api/v1/manufacturing/accounts/:
+    get:
+      operationId: v1_manufacturing_accounts_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: v1_manufacturing_accounts_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfgAccountsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MfgAccountsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MfgAccountsRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/manufacturing/boms/:
+    get:
+      operationId: v1_manufacturing_boms_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBomList'
+          description: ''
+    post:
+      operationId: v1_manufacturing_boms_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BomCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BomCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BomCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bom'
+          description: ''
+  /api/v1/manufacturing/boms/{id}/:
+    get:
+      operationId: v1_manufacturing_boms_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bom.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bom'
+          description: ''
+    patch:
+      operationId: v1_manufacturing_boms_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bom.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBomUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBomUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBomUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bom'
+          description: ''
+  /api/v1/manufacturing/orders/:
+    get:
+      operationId: v1_manufacturing_orders_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductionOrderList'
+          description: ''
+    post:
+      operationId: v1_manufacturing_orders_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionOrderCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProductionOrderCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductionOrderCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+  /api/v1/manufacturing/orders/{id}/:
+    get:
+      operationId: v1_manufacturing_orders_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production order.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+  /api/v1/manufacturing/orders/{id}/cancel/:
+    post:
+      operationId: v1_manufacturing_orders_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production order.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfgReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MfgReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MfgReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+  /api/v1/manufacturing/orders/{id}/check/:
+    post:
+      operationId: v1_manufacturing_orders_check_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production order.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+  /api/v1/manufacturing/orders/{id}/complete/:
+    post:
+      operationId: v1_manufacturing_orders_complete_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production order.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompleteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompleteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+  /api/v1/manufacturing/orders/{id}/issue/:
+    post:
+      operationId: v1_manufacturing_orders_issue_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production order.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IssueCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IssueCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+  /api/v1/manufacturing/orders/{id}/release/:
+    post:
+      operationId: v1_manufacturing_orders_release_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production order.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+  /api/v1/manufacturing/orders/{id}/reverse-completion/:
+    post:
+      operationId: v1_manufacturing_orders_reverse_completion_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production order.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfgReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MfgReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MfgReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
+  /api/v1/manufacturing/orders/{id}/reverse-issue/:
+    post:
+      operationId: v1_manufacturing_orders_reverse_issue_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production order.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueReverseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IssueReverseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IssueReverseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionOrder'
+          description: ''
   /api/v1/meta/permissions/:
     get:
       operationId: v1_meta_permissions_retrieve
@@ -8978,6 +9433,115 @@ components:
     BlankEnum:
       enum:
       - ''
+    Bom:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        output_variant:
+          type: integer
+          readOnly: true
+        output_sku:
+          type: string
+          readOnly: true
+        output_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        requires_quality_check:
+          type: boolean
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/BomComponent'
+          readOnly: true
+      required:
+      - code
+      - company
+      - components
+      - id
+      - is_active
+      - name
+      - output_quantity
+      - output_sku
+      - output_variant
+      - requires_quality_check
+    BomComponent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        variant:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        scrap_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - id
+      - quantity
+      - scrap_percent
+      - sku
+      - variant
+    BomCreateRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        output_variant:
+          type: integer
+        output_quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        requires_quality_check:
+          type: boolean
+          default: false
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComponentInRequest'
+      required:
+      - code
+      - company
+      - components
+      - name
+      - output_quantity
+      - output_variant
     Branch:
       type: object
       description: |-
@@ -9291,6 +9855,60 @@ components:
         * `clearing` - Clearing and port charges
         * `insurance` - Insurance
         * `other` - Other
+    Check:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        checked_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        rejected_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        passed:
+          type: boolean
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - checked_quantity
+      - created_at
+      - id
+      - notes
+      - passed
+      - rejected_quantity
+    CheckCreateRequest:
+      type: object
+      properties:
+        checked_quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        rejected_quantity:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 24
+        passed:
+          type: boolean
+        notes:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - checked_quantity
+      - passed
     CheckoutRequest:
       type: object
       properties:
@@ -9402,6 +10020,42 @@ components:
       - code
       - name
       - organisation
+    CompleteRequest:
+      type: object
+      properties:
+        good_quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        rejected_quantity:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 24
+        conversion_cost:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 24
+      required:
+      - good_quantity
+    ComponentInRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        scrap_percent:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 12
+      required:
+      - quantity
+      - variant
     ConvertRequest:
       type: object
       properties:
@@ -10151,6 +10805,74 @@ components:
       required:
       - assignments
       - email
+    Issue:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        lines:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+        reversal_reason:
+          type: string
+          readOnly: true
+      required:
+      - cost
+      - created_at
+      - id
+      - lines
+      - reversal_reason
+      - reversed
+    IssueCreateRequest:
+      type: object
+      properties:
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssueLineRequest'
+      required:
+      - client_key
+      - lines
+    IssueLineRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+      required:
+      - quantity
+      - variant
+    IssueReverseRequest:
+      type: object
+      properties:
+        issue:
+          type: integer
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - issue
+      - reason
     Item:
       type: object
       properties:
@@ -10679,6 +11401,31 @@ components:
             type: string
       required:
       - recovery_codes
+    MfgAccountsRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        inventory:
+          type: integer
+        wip:
+          type: integer
+        conversion:
+          type: integer
+      required:
+      - company
+      - conversion
+      - inventory
+      - wip
+    MfgReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     MoveTypeEnum:
       enum:
       - receipt
@@ -10852,6 +11599,34 @@ components:
       - supplier
       - supplier_name
       - total_value
+    OrderComponent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        variant:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        planned_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        issued_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - id
+      - issued_quantity
+      - planned_quantity
+      - sku
+      - variant
     OrderCreateRequest:
       type: object
       properties:
@@ -11201,6 +11976,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Bill'
+    PaginatedBomList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bom'
     PaginatedBranchList:
       type: object
       required:
@@ -11776,6 +12574,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Product'
+    PaginatedProductionOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductionOrder'
     PaginatedQuotationList:
       type: object
       required:
@@ -12385,6 +13206,25 @@ components:
           nullable: true
         is_active:
           type: boolean
+    PatchedBomUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        output_quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        requires_quality_check:
+          type: boolean
+        is_active:
+          type: boolean
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComponentInRequest'
     PatchedBranchRequest:
       type: object
       description: |-
@@ -13267,6 +14107,172 @@ components:
       - company
       - name
       - unit
+    ProductionOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        bom:
+          type: integer
+          readOnly: true
+        bom_code:
+          type: string
+          readOnly: true
+        output_variant:
+          type: integer
+          readOnly: true
+        output_sku:
+          type: string
+          readOnly: true
+        planned_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProductionOrderStatusEnum'
+          readOnly: true
+        source_location:
+          type: integer
+          readOnly: true
+        output_location:
+          type: integer
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        materials_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        conversion_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        good_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        rejected_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_cost:
+          type: string
+          nullable: true
+          readOnly: true
+        requires_quality_check:
+          type: boolean
+          readOnly: true
+        cancel_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderComponent'
+          readOnly: true
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+          readOnly: true
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Check'
+          readOnly: true
+      required:
+      - bom
+      - bom_code
+      - branch
+      - cancel_reason
+      - checks
+      - company
+      - components
+      - conversion_cost
+      - created_at
+      - good_quantity
+      - id
+      - issues
+      - materials_cost
+      - memo
+      - output_location
+      - output_sku
+      - output_variant
+      - planned_quantity
+      - reference
+      - rejected_quantity
+      - requires_quality_check
+      - source_location
+      - status
+      - unit_cost
+    ProductionOrderCreateRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        bom:
+          type: integer
+        planned_quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        source_location:
+          type: integer
+        output_location:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        memo:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - bom
+      - branch
+      - client_key
+      - company
+      - output_location
+      - planned_quantity
+      - source_location
+    ProductionOrderStatusEnum:
+      enum:
+      - draft
+      - released
+      - in_progress
+      - completed
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `released` - Released
+        * `in_progress` - In progress
+        * `completed` - Completed
+        * `cancelled` - Cancelled
     PurchasingReasonRequest:
       type: object
       properties:

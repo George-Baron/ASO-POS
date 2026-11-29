@@ -19,6 +19,7 @@ import TillPage from "./pos/TillPage";
 import { ShopPage, ShopOrderPage } from "./pages/shop";
 import { PickListsPage } from "./pages/picking";
 import { LandedCostsPage } from "./pages/landedCost";
+import { BomsPage, ProductionOrdersPage } from "./pages/manufacturing";
 import { BranchTransfersPage, CountsPage, TransfersPage } from "./pages/warehouse";
 import { WebOrdersPage, OnlineShopPage } from "./pages/onlineOrders";
 import MfaEnrol from "./pages/MfaEnrol";
@@ -82,6 +83,8 @@ function Gate() {
         <Route path="till-rules" element={<RequirePermission perm="sales.setup.manage"><TillRulesPage /></RequirePermission>} />
         <Route path="sales-accounts" element={<RequirePermission perm="sales.setup.manage"><SalesAccountsPage /></RequirePermission>} />
         <Route path="pick-lists" element={<RequirePermission perm="sales.pick.view"><PickListsPage /></RequirePermission>} />
+        <Route path="recipes" element={<RequirePermission perm="manufacturing.bom.view"><BomsPage /></RequirePermission>} />
+        <Route path="production-orders" element={<RequirePermission perm="manufacturing.order.view"><ProductionOrdersPage /></RequirePermission>} />
         <Route path="landed-costs" element={<RequirePermission perm="purchasing.landed.view"><LandedCostsPage /></RequirePermission>} />
         <Route path="stock-transfers" element={<RequirePermission perm="inventory.transfer.view"><TransfersPage /></RequirePermission>} />
         <Route path="branch-transfers" element={<RequirePermission perm="inventory.branchtransfer.view"><BranchTransfersPage /></RequirePermission>} />

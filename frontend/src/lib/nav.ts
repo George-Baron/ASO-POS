@@ -29,6 +29,8 @@ export const NAV: NavItem[] = [
   { to: "/landed-costs", label: "Landed costs", permission: "purchasing.landed.view", group: "Purchasing" },
   { to: "/supplier-bills", label: "Supplier bills", permission: "purchasing.bill.view", group: "Purchasing" },
   { to: "/goods-receipts", label: "Goods receipts", permission: "purchasing.receipt.view", group: "Purchasing" },
+  { to: "/recipes", label: "Recipes", permission: "manufacturing.bom.view", group: "Manufacturing" },
+  { to: "/production-orders", label: "Production orders", permission: "manufacturing.order.view", group: "Manufacturing" },
   { to: "/quotations", label: "Quotations", permission: "sales.quote.view", group: "Sales" },
   { to: "/customer-orders", label: "Customer orders", permission: "sales.order.view", group: "Sales" },
   { to: "/customer-invoices", label: "Customer invoices", permission: "sales.invoice.view", group: "Sales" },
