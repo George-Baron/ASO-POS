@@ -97,6 +97,8 @@ PERMISSIONS: dict[str, str] = {
     "payroll.run.pay": "Record the payment of net pay",
     "payroll.run.reverse": "Reverse a posted pay run",
     "payroll.setup.manage": "Set which accounts payroll posts to",
+    "reports.sales.view": "View sales reports and the sales figures on the dashboard",
+    "reports.stock.view": "View the stock valuation report and the stock value on the dashboard",
     "purchasing.setup.manage": "Set which accounts purchasing posts to",
     "inventory.adjustment.view": "View stock adjustments",
     "inventory.adjustment.create": "Create, submit and cancel stock adjustments",

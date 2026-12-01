@@ -6,3 +6,4 @@ mypy==2.4.1
 django-stubs==6.1.2
 ruff==0.16.9
 hypothesis==6.170.15
+freezegun==1.5.5

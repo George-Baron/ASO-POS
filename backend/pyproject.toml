@@ -198,6 +198,21 @@ forbidden_modules = ["apps.payroll"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "Reports layers: api > selectors"
+type = "layers"
+layers = [
+    "apps.reports.api",
+    "apps.reports.selectors",
+]
+
+[[tool.importlinter.contracts]]
+name = "No module depends on reports"
+type = "forbidden"
+source_modules = ["apps.core", "apps.catalog", "apps.inventory", "apps.accounting", "apps.sales", "apps.customers", "apps.purchasing", "apps.manufacturing", "apps.payroll"]
+forbidden_modules = ["apps.reports"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "Customers layers: api > services > selectors > models"
 type = "layers"
 layers = [

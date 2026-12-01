@@ -19,6 +19,7 @@ import TillPage from "./pos/TillPage";
 import { ShopPage, ShopOrderPage } from "./pages/shop";
 import { PickListsPage } from "./pages/picking";
 import { LandedCostsPage } from "./pages/landedCost";
+import { SalesReportsPage, StockValuationPage } from "./pages/reports";
 import { EmployeesPage, PayRunsPage, PayrollRulesPage } from "./pages/payroll";
 import { BomsPage, ProductionOrdersPage } from "./pages/manufacturing";
 import { BranchTransfersPage, CountsPage, TransfersPage } from "./pages/warehouse";
@@ -84,6 +85,8 @@ function Gate() {
         <Route path="till-rules" element={<RequirePermission perm="sales.setup.manage"><TillRulesPage /></RequirePermission>} />
         <Route path="sales-accounts" element={<RequirePermission perm="sales.setup.manage"><SalesAccountsPage /></RequirePermission>} />
         <Route path="pick-lists" element={<RequirePermission perm="sales.pick.view"><PickListsPage /></RequirePermission>} />
+        <Route path="sales-reports" element={<RequirePermission perm="reports.sales.view"><SalesReportsPage /></RequirePermission>} />
+        <Route path="stock-valuation" element={<RequirePermission perm="reports.stock.view"><StockValuationPage /></RequirePermission>} />
         <Route path="employees" element={<RequirePermission perm="payroll.employee.view"><EmployeesPage /></RequirePermission>} />
         <Route path="payroll-rules" element={<RequirePermission perm="payroll.rules.view"><PayrollRulesPage /></RequirePermission>} />
         <Route path="pay-runs" element={<RequirePermission perm="payroll.run.view"><PayRunsPage /></RequirePermission>} />
