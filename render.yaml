@@ -19,6 +19,7 @@ services:
       - {key: DB_DISABLE_SERVER_SIDE_CURSORS, value: "true"}
       - {key: CELERY_TASK_ALWAYS_EAGER, value: "true"}
       - {key: TRUSTED_PROXY_COUNT, value: "1"}
+      - {key: PAYSTACK_SECRET_KEY, sync: false}    # Paystack TEST secret key (sk_test_...), set here in Render only, never in code or GitHub
       - {key: ALLOWED_HOSTS, sync: false}          # e.g. aso-erp.onrender.com
       - {key: FRONTEND_URL, sync: false}           # e.g. https://aso-erp.onrender.com
       - {key: CSRF_TRUSTED_ORIGINS, sync: false}   # the same https address

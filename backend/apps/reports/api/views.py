@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.exceptions import ValidationFailure
-from apps.reports.selectors import reports
+from apps.reports.selectors import more, reports
 
 COMPANY = OpenApiParameter("company", OpenApiTypes.INT, required=True)
 BRANCH = OpenApiParameter("branch", OpenApiTypes.INT, required=False)
@@ -72,3 +72,65 @@ class DashboardView(APIView):
     @extend_schema(parameters=[COMPANY], responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         return Response(_plain(reports.dashboard(request.user, _int(request, "company"))))
+
+
+def _csv_response(name: str, headers: list[str], rows: list[list]):
+    """A spreadsheet-safe CSV. Cells that start with = + - @ are prefixed so a spreadsheet never runs them as formulas."""
+    import csv
+
+    from django.http import HttpResponse
+
+    def safe(v):
+        s = "" if v is None else str(v)
+        return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") and not _is_number(s) else s
+
+    resp = HttpResponse(content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="{name}.csv"'
+    w = csv.writer(resp)
+    w.writerow(headers)
+    for r in rows:
+        w.writerow([safe(c) for c in r])
+    return resp
+
+
+def _is_number(s: str) -> bool:
+    try:
+        Decimal(s)
+        return True
+    except Exception:
+        return False
+
+
+def _respond(request, name: str, data: dict, columns: list[str]):
+    data = _plain(data)
+    if request.query_params.get("export") == "csv":
+        return _csv_response(name, columns, [[r.get(c) for c in columns] for r in data["rows"]])
+    return Response(data)
+
+
+class LowStockView(APIView):
+    @extend_schema(parameters=[COMPANY, BRANCH, OpenApiParameter("export", OpenApiTypes.STR, required=False)], responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        data = more.low_stock(request.user, _int(request, "company"), _int(request, "branch", False))
+        return _respond(request, "low-stock", data, ["branch_name", "sku", "name", "on_hand", "minimum", "shortfall", "reorder_quantity"])
+
+
+class PurchasesView(APIView):
+    @extend_schema(parameters=[COMPANY, BRANCH, FROM, TO, OpenApiParameter("export", OpenApiTypes.STR, required=False)], responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        data = more.purchases(request.user, _int(request, "company"), _date(request, "date_from"), _date(request, "date_to"), _int(request, "branch", False))
+        return _respond(request, "purchases", data, ["code", "name", "bills", "total", "price_variance"])
+
+
+class ProductionReportView(APIView):
+    @extend_schema(parameters=[COMPANY, BRANCH, FROM, TO, OpenApiParameter("export", OpenApiTypes.STR, required=False)], responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        data = more.production(request.user, _int(request, "company"), _date(request, "date_from"), _date(request, "date_to"), _int(request, "branch", False))
+        return _respond(request, "production", data, ["sku", "name", "orders", "good", "rejected", "materials_cost", "conversion_cost", "total_cost", "average_unit_cost"])
+
+
+class PayrollCostView(APIView):
+    @extend_schema(parameters=[COMPANY, BRANCH, FROM, TO, OpenApiParameter("export", OpenApiTypes.STR, required=False)], responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        data = more.payroll_cost(request.user, _int(request, "company"), _date(request, "date_from"), _date(request, "date_to"), _int(request, "branch", False))
+        return _respond(request, "payroll-cost", data, ["reference", "branch_name", "period_start", "period_end", "status", "gross", "deductions", "tax", "net", "employer_cost", "total_cost"])

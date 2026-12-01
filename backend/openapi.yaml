@@ -3187,6 +3187,251 @@ paths:
               schema:
                 $ref: '#/components/schemas/Count'
           description: ''
+  /api/v1/inventory/putaway-rules/:
+    get:
+      operationId: v1_inventory_putaway_rules_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPutawayRuleList'
+          description: ''
+    post:
+      operationId: v1_inventory_putaway_rules_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutawayRuleCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PutawayRuleCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PutawayRuleCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PutawayRule'
+          description: ''
+  /api/v1/inventory/putaway-rules/{id}/:
+    get:
+      operationId: v1_inventory_putaway_rules_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this putaway rule.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PutawayRule'
+          description: ''
+    patch:
+      operationId: v1_inventory_putaway_rules_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this putaway rule.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPutawayRuleUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPutawayRuleUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPutawayRuleUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PutawayRule'
+          description: ''
+    delete:
+      operationId: v1_inventory_putaway_rules_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this putaway rule.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/inventory/putaway-suggest/:
+    get:
+      operationId: v1_inventory_putaway_suggest_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: quantity
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: variant
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/inventory/reorder-levels/:
+    get:
+      operationId: v1_inventory_reorder_levels_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReorderLevelList'
+          description: ''
+    post:
+      operationId: v1_inventory_reorder_levels_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderLevelWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReorderLevelWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReorderLevelWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReorderLevel'
+          description: ''
+  /api/v1/inventory/reorder-levels/{id}/:
+    get:
+      operationId: v1_inventory_reorder_levels_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this reorder level.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReorderLevel'
+          description: ''
+    delete:
+      operationId: v1_inventory_reorder_levels_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this reorder level.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/inventory/transfers/:
     get:
       operationId: v1_inventory_transfers_list
@@ -6129,6 +6374,158 @@ paths:
         schema:
           type: integer
         required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/low-stock/:
+    get:
+      operationId: v1_reports_low_stock_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: export
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/payroll-cost/:
+    get:
+      operationId: v1_reports_payroll_cost_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: export
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/production/:
+    get:
+      operationId: v1_reports_production_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: export
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/purchases/:
+    get:
+      operationId: v1_reports_purchases_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: export
+        schema:
+          type: string
       tags:
       - v1
       security:
@@ -13551,6 +13948,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProductionOrder'
+    PaginatedPutawayRuleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PutawayRule'
     PaginatedQuotationList:
       type: object
       required:
@@ -13620,6 +14040,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RejectedSale'
+    PaginatedReorderLevelList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReorderLevel'
     PaginatedReturnList:
       type: object
       required:
@@ -14398,6 +14841,16 @@ components:
           writeOnly: true
           minLength: 1
           description: SKU of the default variant (create only).
+    PatchedPutawayRuleUpdateRequest:
+      type: object
+      properties:
+        priority:
+          type: integer
+          minimum: 0
+        max_quantity:
+          type: string
+          nullable: true
+          maxLength: 24
     PatchedRoleRequest:
       type: object
       properties:
@@ -15606,6 +16059,73 @@ components:
           maxLength: 500
       required:
       - reason
+    PutawayRule:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        variant:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        location:
+          type: integer
+          readOnly: true
+        location_code:
+          type: string
+          readOnly: true
+        priority:
+          type: integer
+          readOnly: true
+        max_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+      required:
+      - branch
+      - company
+      - id
+      - location
+      - location_code
+      - max_quantity
+      - priority
+      - sku
+      - variant
+    PutawayRuleCreateRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        variant:
+          type: integer
+        location:
+          type: integer
+        priority:
+          type: integer
+          minimum: 0
+          default: 10
+        max_quantity:
+          type: string
+          nullable: true
+          maxLength: 24
+      required:
+      - branch
+      - company
+      - location
+      - variant
     Quotation:
       type: object
       properties:
@@ -16176,6 +16696,65 @@ components:
       - status
       - terminal
       - terminal_code
+    ReorderLevel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        branch:
+          type: integer
+          readOnly: true
+        variant:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        min_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        reorder_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+      required:
+      - branch
+      - company
+      - id
+      - min_quantity
+      - reorder_quantity
+      - sku
+      - variant
+    ReorderLevelWriteRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        variant:
+          type: integer
+        min_quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        reorder_quantity:
+          type: string
+          nullable: true
+          maxLength: 24
+      required:
+      - branch
+      - company
+      - min_quantity
+      - variant
     ResetEnum:
       enum:
       - never

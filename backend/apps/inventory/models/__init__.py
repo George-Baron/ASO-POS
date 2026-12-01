@@ -16,6 +16,8 @@ from .ledger import (
     StockMoveLine,
     StockQuant,
 )
+from .putaway import PutawayRule
+from .reorder import ReorderLevel
 from .warehouse import (
     BranchTransfer,
     BranchTransferLine,
@@ -26,4 +28,4 @@ from .warehouse import (
     StockTransferLine,
 )
 
-__all__ = ["BranchTransfer", "BranchTransferLine", "BranchTransferReceipt", "CycleCount", "CycleCountLine", "StockTransfer", "StockTransferLine", "InventoryAccounts", "StockAdjustment", "StockAdjustmentLine", "LedgerImmutable", "StockLayer", "StockLayerConsumption", "StockMove", "StockMoveLine", "StockQuant"]
+__all__ = ["PutawayRule", "ReorderLevel", "BranchTransfer", "BranchTransferLine", "BranchTransferReceipt", "CycleCount", "CycleCountLine", "StockTransfer", "StockTransferLine", "InventoryAccounts", "StockAdjustment", "StockAdjustmentLine", "LedgerImmutable", "StockLayer", "StockLayerConsumption", "StockMove", "StockMoveLine", "StockQuant"]
