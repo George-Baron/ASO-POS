@@ -28,6 +28,7 @@ import { BomsPage, ProductionOrdersPage } from "./pages/manufacturing";
 import { BranchTransfersPage, CountsPage, TransfersPage } from "./pages/warehouse";
 import { WebOrdersPage, OnlineShopPage } from "./pages/onlineOrders";
 import MfaEnrol from "./pages/MfaEnrol";
+import DepartmentPage from "./pages/Department";
 import SimpleList from "./pages/SimpleList";
 import AdjustmentsPage from "./pages/Adjustments";
 import { RolesPage, UsersPage } from "./pages/usersRoles";
@@ -57,6 +58,7 @@ function Gate() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
+        <Route path="d/:id" element={<DepartmentPage />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="account" element={<Account />} />
         <Route path="approvals" element={<RequirePermission perm="core.approval.view"><Approvals /></RequirePermission>} />

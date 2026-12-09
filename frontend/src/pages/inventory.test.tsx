@@ -186,13 +186,12 @@ describe("price lists", () => {
 });
 
 describe("sidebar grouping", () => {
-  it("shows a group only when the user holds a permission inside it", async () => {
+  it("shows a department only when the user holds a permission inside it", async () => {
     mock({ "/api/v1/auth/me/": me("catalog.product.view", "inventory.pricing.view") });
     wrap(<Sidebar />);
     expect(await screen.findByText("Products")).toBeInTheDocument();
-    expect(screen.getByText("Catalogue")).toBeInTheDocument();
-    expect(screen.getByText("Pricing")).toBeInTheDocument();
+    expect(screen.getByText("Sales")).toBeInTheDocument(); // the price screens live in Sales
     expect(screen.queryByText("Inventory")).not.toBeInTheDocument();
-    expect(screen.queryByText("Adjustments")).not.toBeInTheDocument();
+    expect(screen.queryByText("Manufacturing")).not.toBeInTheDocument();
   });
 });

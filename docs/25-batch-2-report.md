@@ -20,10 +20,11 @@ Updated 2026-11-29. Built so far: customer screens, supplier bills and payments,
 - **Stock between branches:** ship stock from one branch to another (it leaves your bins and waits in the receiving branch's In transit location, with its cost), the receiving branch books what arrived into bins (partial receipts allowed), or closes short with a reason. Each end needs its own permission and sees the transfer. New Stock between branches screen under Inventory; "In transit" is a new location kind (gaps 191-193).
 - **Putaway rules:** say which bin an item goes in (priority order, optional capacity per item per bin); "Where should it go?" suggests bins up to the room left and says what could not be placed. It only suggests; a person still makes the transfer. Gap 213-215.
 - **Reorder levels and more reports:** a minimum on hand per branch and item; Low stock, Purchases (by supplier, reversed bills left out), Production (finished units and cost) and Payroll cost reports, each with a Download CSV button (formula-safe). Screens under Reports and Inventory. Gaps 216-220.
+- **Departments and dashboard:** the sidebar now lists ten departments, each with its own accent colour, a page that describes every screen in it, and tabs to move between its screens. The dashboard leads with this month's sales and a 7-day chart, waiting approvals, stock and what is owed, then the departments. Gaps 221-223.
 
 ## Passed
 - Backend: 818 tests (8 more-reports tests, 11 putaway tests, 24 reports tests, 27 payroll tests, 28 manufacturing tests, 12 branch transfer tests, 13 pick/dispatch tests, 21 landed cost tests, 30 warehouse tests, 23 online shop tests, plus 621 earlier). Ruff clean, 25 import contracts kept, no migration drift, OpenAPI valid and regenerated.
-- Frontend: 209 tests (reorder levels 2, more reports 4, putaway 2, reports 3, payroll 4, manufacturing 4, branch transfers 1, picking 3, landed cost 2, warehouse 3, online shop 5). Type check clean, build OK, linter 0 errors (older warnings only).
+- Frontend: 216 tests (departments 7, reorder levels 2, more reports 4, putaway 2, reports 3, payroll 4, manufacturing 4, branch transfers 1, picking 3, landed cost 2, warehouse 3, online shop 5). Type check clean, build OK, linter 0 errors (older warnings only).
 
 ## Failed
 - Nothing failed in the final runs.
@@ -32,7 +33,7 @@ Updated 2026-11-29. Built so far: customer screens, supplier bills and payments,
 - Live browser check of the new screens (including quotations, orders, invoices and the shop); an invoice posting against a closed fiscal period (not specifically tested); a branch transfer between two real branches through the screens (service and API tests cover it); a pick list through the screens end to end (service and API tests cover it); a landed cost on a real receipt with sales in between through the screens (service tests cover it); an approved count adjustment posted through the screens end to end (the service test does it); a real Paystack sandbox payment (the Paystack calls are tested with stand-ins; signature check is tested with a real HMAC); the shop pages in a real browser; a real bank statement pasted from a bank export (only made-up rows tested); price-list-resolved quote price (only typed prices and the no-price refusal are tested); Windows scripts; tablet, Safari/Firefox, printer; GitHub CI; the Render and Supabase deployment (never run on the real services).
 
 ## Still to build
-Withholding tax, tax returns and a cash flow statement (deferred until you supply the rules and rates). Everything else planned for batch 2 is built. Gaps 152-220 in KNOWN-GAPS.md.
+Withholding tax, tax returns and a cash flow statement (deferred until you supply the rules and rates). Everything else planned for batch 2 is built. Gaps 152-223 in KNOWN-GAPS.md.
 
 ## To deploy
 See docs/DEPLOY-RENDER-SUPABASE.md, section "Batch 2: push to GitHub, redeploy, then set up". `PAYSTACK_SECRET_KEY` (test key) goes in Render only.

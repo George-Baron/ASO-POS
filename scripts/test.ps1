@@ -1,4 +1,5 @@
 # Runs every automatic check (Windows) and prints a summary.
+# If Windows refuses to run it, use: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1
 $Root = Split-Path -Parent $PSScriptRoot
 $Backend = Join-Path $Root "backend"; $Frontend = Join-Path $Root "frontend"
 $Scripts = Join-Path $Root ".venv\Scripts"

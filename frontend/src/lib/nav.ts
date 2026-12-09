@@ -1,71 +1,15 @@
+import { DEPARTMENTS, screensOf } from "./departments";
+
 export interface NavItem {
   to: string;
   label: string;
   permission: string; // required to see the item (held in any scope)
-  group?: string; // heading shown above the first item of each group
+  group?: string; // the department it belongs to
 }
 
-/** Sidebar entries. An item is shown only when the user holds its permission. */
+/** Every screen, flat, for looking a label up from a path. Top-level screens first, then each department's. */
 export const NAV: NavItem[] = [
   { to: "/", label: "Dashboard", permission: "" },
   { to: "/approvals", label: "Approvals", permission: "core.approval.view" },
-  { to: "/users", label: "Users", permission: "core.user.view" },
-  { to: "/roles", label: "Roles", permission: "core.role.view" },
-  { to: "/approval-rules", label: "Approval rules", permission: "core.approvalpolicy.view" },
-  { to: "/stock", label: "Stock on hand", permission: "inventory.stock.view", group: "Inventory" },
-  { to: "/inventory-accounts", label: "Inventory accounts", permission: "inventory.setup.manage", group: "Inventory" },
-  { to: "/stock-moves", label: "Stock movements", permission: "inventory.stock.view", group: "Inventory" },
-  { to: "/putaway", label: "Putaway rules", permission: "inventory.putaway.view", group: "Inventory" },
-  { to: "/reorder-levels", label: "Reorder levels", permission: "inventory.reorder.view", group: "Inventory" },
-  { to: "/stock-transfers", label: "Stock transfers", permission: "inventory.transfer.view", group: "Inventory" },
-  { to: "/branch-transfers", label: "Stock between branches", permission: "inventory.branchtransfer.view", group: "Inventory" },
-  { to: "/cycle-counts", label: "Cycle counts", permission: "inventory.count.view", group: "Inventory" },
-  { to: "/adjustments", label: "Adjustments", permission: "inventory.adjustment.view", group: "Inventory" },
-  { to: "/products", label: "Products", permission: "catalog.product.view", group: "Catalogue" },
-  { to: "/barcodes", label: "Barcodes", permission: "catalog.product.view", group: "Catalogue" },
-  { to: "/categories", label: "Categories", permission: "catalog.category.view", group: "Catalogue" },
-  { to: "/brands", label: "Brands", permission: "catalog.category.view", group: "Catalogue" },
-  { to: "/units", label: "Units", permission: "catalog.category.view", group: "Catalogue" },
-  { to: "/suppliers", label: "Suppliers", permission: "purchasing.supplier.view", group: "Purchasing" },
-  { to: "/purchase-orders", label: "Purchase orders", permission: "purchasing.order.view", group: "Purchasing" },
-  { to: "/landed-costs", label: "Landed costs", permission: "purchasing.landed.view", group: "Purchasing" },
-  { to: "/supplier-bills", label: "Supplier bills", permission: "purchasing.bill.view", group: "Purchasing" },
-  { to: "/goods-receipts", label: "Goods receipts", permission: "purchasing.receipt.view", group: "Purchasing" },
-  { to: "/recipes", label: "Recipes", permission: "manufacturing.bom.view", group: "Manufacturing" },
-  { to: "/production-orders", label: "Production orders", permission: "manufacturing.order.view", group: "Manufacturing" },
-  { to: "/sales-reports", label: "Sales reports", permission: "reports.sales.view", group: "Reports" },
-  { to: "/stock-valuation", label: "Stock valuation", permission: "reports.stock.view", group: "Reports" },
-  { to: "/low-stock", label: "Low stock", permission: "reports.stock.view", group: "Reports" },
-  { to: "/purchases-report", label: "Purchases", permission: "reports.purchasing.view", group: "Reports" },
-  { to: "/production-report", label: "Production", permission: "reports.production.view", group: "Reports" },
-  { to: "/payroll-cost", label: "Payroll cost", permission: "reports.payroll.view", group: "Reports" },
-  { to: "/employees", label: "Employees", permission: "payroll.employee.view", group: "Payroll" },
-  { to: "/payroll-rules", label: "Payroll rules", permission: "payroll.rules.view", group: "Payroll" },
-  { to: "/pay-runs", label: "Pay runs", permission: "payroll.run.view", group: "Payroll" },
-  { to: "/quotations", label: "Quotations", permission: "sales.quote.view", group: "Sales" },
-  { to: "/customer-orders", label: "Customer orders", permission: "sales.order.view", group: "Sales" },
-  { to: "/customer-invoices", label: "Customer invoices", permission: "sales.invoice.view", group: "Sales" },
-  { to: "/online-orders", label: "Online orders", permission: "sales.web.view", group: "Sales" },
-  { to: "/pick-lists", label: "Pick and dispatch", permission: "sales.pick.view", group: "Sales" },
-  { to: "/returns", label: "Returns and refunds", permission: "sales.refund.view", group: "Sales" },
-  { to: "/refused-sales", label: "Refused till sales", permission: "sales.rejected.view", group: "Sales" },
-  { to: "/customers", label: "Customers", permission: "customers.customer.view", group: "Sales" },
-  { to: "/loyalty-rule", label: "Loyalty points", permission: "customers.loyalty.manage", group: "Sales" },
-  { to: "/till-rules", label: "Till rules and receipt", permission: "sales.setup.manage", group: "Sales" },
-  { to: "/sales-accounts", label: "Sales accounts", permission: "sales.setup.manage", group: "Sales" },
-  { to: "/online-shop", label: "Online shop", permission: "sales.setup.manage", group: "Sales" },
-  { to: "/terminals", label: "Terminals", permission: "sales.terminal.view", group: "Sales" },
-  { to: "/devices", label: "Tills and displays", permission: "sales.device.view", group: "Sales" },
-  { to: "/cashier-pins", label: "Cashier PINs", permission: "sales.device.view", group: "Sales" },
-  { to: "/chart-of-accounts", label: "Chart of accounts", permission: "accounting.account.view", group: "Accounting" },
-  { to: "/fiscal-periods", label: "Fiscal periods", permission: "accounting.period.view", group: "Accounting" },
-  { to: "/bank-reconciliation", label: "Bank reconciliation", permission: "accounting.bank.view", group: "Accounting" },
-  { to: "/statements", label: "Period close and statements", permission: "accounting.journal.view", group: "Accounting" },
-  { to: "/price-levels", label: "Price levels", permission: "inventory.pricing.view", group: "Pricing" },
-  { to: "/price-lists", label: "Price lists", permission: "inventory.pricing.view", group: "Pricing" },
-  { to: "/price-history", label: "Price history", permission: "inventory.pricing.view", group: "Pricing" },
-  { to: "/branches", label: "Branches", permission: "core.branch.view" },
-  { to: "/warehouses", label: "Warehouses", permission: "core.warehouse.view" },
-  { to: "/locations", label: "Locations", permission: "core.location.view" },
-  { to: "/audit", label: "Audit trail", permission: "core.audit.view" },
+  ...DEPARTMENTS.flatMap((d) => screensOf(d).map((x) => ({ to: x.to, label: x.label, permission: x.permission, group: d.name }))),
 ];

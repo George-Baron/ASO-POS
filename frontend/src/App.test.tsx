@@ -32,9 +32,9 @@ describe("permission-gated UI", () => {
     renderWithAuth(<Sidebar />);
     expect(await screen.findByText("Approvals")).toBeInTheDocument();
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
-    expect(screen.queryByText("Audit trail")).not.toBeInTheDocument();
-    expect(screen.queryByText("Warehouses")).not.toBeInTheDocument();
-    expect(screen.queryByText("Users")).not.toBeInTheDocument();
+    expect(screen.queryByText("Settings")).not.toBeInTheDocument(); // none of its screens is allowed
+    expect(screen.queryByText("Sales")).not.toBeInTheDocument();
+    expect(screen.queryByText("Purchasing")).not.toBeInTheDocument();
   });
 
   it("blocks a screen the user has no permission for", async () => {
@@ -47,7 +47,7 @@ describe("permission-gated UI", () => {
   it("wildcard role sees everything", async () => {
     mockFetch({ "/api/v1/auth/me/": { body: me([{ permission: "*", company_id: 1, branch_id: null }]) } });
     renderWithAuth(<Sidebar />);
-    for (const label of ["Approvals", "Branches", "Warehouses", "Audit trail", "Users", "Roles"]) {
+    for (const label of ["Approvals", "Sales", "Online shop", "Products", "Inventory", "Purchasing", "Manufacturing", "Accounting", "People", "Reports", "Settings"]) {
       expect(await screen.findByText(label)).toBeInTheDocument();
     }
   });

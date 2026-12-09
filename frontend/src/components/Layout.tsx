@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import Breadcrumb from "./Breadcrumb";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { NAV } from "../lib/nav";
+import { DEPARTMENTS, allowedScreens, departmentOf } from "../lib/departments";
 
 type Theme = "system" | "light" | "dark";
 
@@ -22,17 +22,41 @@ function useTheme(): [Theme, (t: Theme) => void] {
 
 export function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
   const { can } = useAuth();
+  const { pathname } = useLocation();
+  const current = departmentOf(pathname)?.id;
+  const home = (to: string, label: string, mark: string) => (
+    <NavLink to={to} end title={label} className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}>
+      <span className="tile plain" aria-hidden>{mark}</span><span className="lbl">{label}</span>
+    </NavLink>
+  );
   return (
     <nav className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main">
       <div className="brand">{collapsed ? "A" : <>Aso <span>ERP</span></>}</div>
-      {NAV.filter((n) => n.permission === "" || can(n.permission)).map((n, i, shown) => (
-        <Fragment key={n.to}>
-        {n.group && shown[i - 1]?.group !== n.group && <div className="nav-group" role="presentation">{n.group}</div>}
-        <NavLink to={n.to} end={n.to === "/"} title={n.label} className={({ isActive }) => (isActive ? "active" : "")}>
-          <span className="ico" aria-hidden>{n.label[0]}</span><span className="lbl">{n.label}</span>
-        </NavLink>
-        </Fragment>
+      {home("/", "Dashboard", "D")}
+      {can("core.approval.view") && home("/approvals", "Approvals", "A")}
+      <div className="nav-group" role="presentation">Departments</div>
+      {DEPARTMENTS.filter((d) => allowedScreens(d, can).length > 0).map((d) => (
+        <Link key={d.id} to={`/d/${d.id}`} title={d.name} aria-current={current === d.id ? "page" : undefined}
+          className={`nav-link${current === d.id ? " active" : ""}`} style={{ "--dept": d.colour } as CSSProperties}>
+          <span className="tile" aria-hidden>{d.name[0]}</span><span className="lbl">{d.name}</span>
+        </Link>
       ))}
+    </nav>
+  );
+}
+
+/** The screens of the department you are in, as tabs, so you can move between them without going back. */
+export function ScreenTabs() {
+  const { can } = useAuth();
+  const { pathname } = useLocation();
+  const dept = departmentOf(pathname);
+  if (!dept) return null;
+  const screens = allowedScreens(dept, can);
+  if (screens.length < 2) return null;
+  return (
+    <nav className="tabs" aria-label={`${dept.name} screens`} style={{ "--dept": dept.colour } as CSSProperties}>
+      <Link to={`/d/${dept.id}`} className={pathname === `/d/${dept.id}` ? "active" : ""}>{dept.name}</Link>
+      {screens.map((x) => <NavLink key={x.to} to={x.to} className={({ isActive }) => (isActive ? "active" : "")}>{x.label}</NavLink>)}
     </nav>
   );
 }
@@ -92,6 +116,7 @@ export default function Layout() {
           <Link to="/account">{me?.full_name || me?.email}</Link>
           <button className="secondary" onClick={() => void logout()}>Sign out</button>
         </header>
+        <ScreenTabs />
         <main className="content"><Breadcrumb /><Outlet /></main>
       </div>
     </div>

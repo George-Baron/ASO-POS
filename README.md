@@ -12,7 +12,7 @@ e2e/        Playwright browser smoke test
 ```
 
 ## Run it on your own computer (no Docker)
-Install Python 3.12+, Node.js 22 LTS and PostgreSQL 16, then:
+Install Python 3.12 or 3.13, Node.js 22 LTS (22.12 or newer) and PostgreSQL 16, then:
 ```
 # Mac / Linux                      # Windows (PowerShell)
 scripts/setup                      scripts\setup.ps1     # once: packages, database, tables, first administrator

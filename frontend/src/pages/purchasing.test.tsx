@@ -43,12 +43,11 @@ describe("purchasing screens", () => {
     expect(await screen.findByText(/No suppliers yet/)).toBeInTheDocument();
   });
 
-  it("sidebar shows a Purchasing group only for permitted entries", async () => {
+  it("sidebar shows Purchasing when any of its screens is allowed", async () => {
     mock({ "/api/v1/auth/me/": me("purchasing.order.view") });
     wrap(<Sidebar />);
-    expect(await screen.findByText("Purchase orders")).toBeInTheDocument();
-    expect(screen.getByText("Purchasing")).toBeInTheDocument();
-    expect(screen.queryByText("Suppliers")).toBeNull();
+    expect(await screen.findByText("Purchasing")).toBeInTheDocument();
+    expect(screen.queryByText("Manufacturing")).toBeNull();
   });
 
   it("order actions follow status and permissions", async () => {

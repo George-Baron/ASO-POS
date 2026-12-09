@@ -1,4 +1,5 @@
 # Starts the API and the web app together (Windows). Press Ctrl+C to stop both.
+# If Windows refuses to run it, use: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $Backend = Join-Path $Root "backend"; $Frontend = Join-Path $Root "frontend"

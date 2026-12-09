@@ -1,9 +1,52 @@
+# Secrets and local settings: never commit these. Only the *.example templates are tracked.
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# Python
 .venv/
+venv/
+env/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+celerybeat-schedule*
+
+# Node and build output
 node_modules/
 dist/
-.env
+dist-ssr/
+build/
 backend/staticfiles/
+playwright-report/
+test-results/
+
+# Data, backups, logs
 backups/
 *.dump
+*.sqlite3
+*.log
+
+# Editors and operating systems
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Packaged copies of the project
+*.zip
+.claude/
