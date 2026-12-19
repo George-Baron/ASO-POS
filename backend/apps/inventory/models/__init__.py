@@ -9,6 +9,14 @@ from apps.inventory.pricing.models import (  # noqa: F401
 )
 
 from .adjustments import InventoryAccounts, StockAdjustment, StockAdjustmentLine
+from .availability import (  # noqa: F401
+    InventorySettings,
+    Recall,
+    RecallBatch,
+    StockAllocation,
+    StockHoldEvent,
+    StockReservationEvent,
+)
 from .ledger import (
     StockLayer,
     StockLayerConsumption,

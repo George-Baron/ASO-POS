@@ -93,12 +93,13 @@ def test_generating_a_fiscal_year_honours_the_start_month(company, boss):
         periods.generate_fiscal_year(actor=boss, company=company, year=2026)
 
 
-def test_closing_and_reopening_are_audited_and_reopening_needs_a_reason(company, boss, period):
+def test_closing_and_reopening_are_audited_and_reopening_needs_a_reason(company, boss, period, reopen_ok):
     periods.close_period(actor=boss, period=period)
     period.refresh_from_db()
     assert period.status == "closed"
     with pytest.raises(ValidationFailure):
         periods.reopen_period(actor=boss, period=period, reason=" ")
+    reopen_ok(period, "late supplier invoice")
     periods.reopen_period(actor=boss, period=period, reason="late supplier invoice")
     assert FiscalPeriod.objects.unscoped().get(pk=period.pk).status == "open"
     acts = list(AuditEvent.objects.unscoped().filter(object_id=str(period.pk)).values_list("action", flat=True))

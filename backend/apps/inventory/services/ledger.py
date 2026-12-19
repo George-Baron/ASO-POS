@@ -194,7 +194,8 @@ def _existing(company_id, source_type, source_id, kind, request_hash):
 
 
 def post_move(*, actor, company: Company, branch: Branch, move_type: str, source_type: str, source_id,
-              lines: list[Line], posted_at=None, kind: str = "main", memo: str = "") -> StockMove:
+              lines: list[Line], posted_at=None, kind: str = "main", memo: str = "", reserved_for: tuple[str, str] | None = None) -> StockMove:
+    """``reserved_for=(source_type, source_id)``: the issue fulfils that document's reservation, so it is not counted as "someone else's"."""
     if move_type not in PUBLIC_MOVE_TYPES:
         raise ValidationFailure(f"Unknown move type {move_type!r}.", code="unknown_move_type")
     source_type, source_id = (source_type or "").strip(), str(source_id or "").strip()
@@ -208,15 +209,28 @@ def post_move(*, actor, company: Company, branch: Branch, move_type: str, source
     try:
         with transaction.atomic():
             return _post(actor, company, branch, move_type, source_type, source_id, kind, h, lines,
-                         posted_at or timezone.now(), memo)
+                         posted_at or timezone.now(), memo, reserved_for)
     except IntegrityError as e:
         if "uniq_move_per_source" in str(e) and (ex := _existing(company.pk, source_type, source_id, kind, h)):
             return ex  # a concurrent identical request won the race
         raise
 
 
-def _post(actor, company, branch, move_type, source_type, source_id, kind, h, lines, posted_at, memo) -> StockMove:
+def _guard_holds(company, branch, lines, locs, reserved_for) -> None:
+    """Stock on hold or reserved for another document cannot leave the branch (sale, issue, transfer out)."""
+    from apps.inventory.services import availability
+    issued: dict = {}
+    for ln in lines:
+        frm, to = locs.get(ln.from_location_id), locs.get(ln.to_location_id)
+        if frm is not None and (to is None or to.branch_id != frm.branch_id):
+            issued[(ln.variant_id, ln.batch_id)] = issued.get((ln.variant_id, ln.batch_id), ZERO) + ln.quantity
+    if issued:
+        availability.assert_issuable(branch_id=branch.pk, issued=issued, reserved_for=reserved_for)
+
+
+def _post(actor, company, branch, move_type, source_type, source_id, kind, h, lines, posted_at, memo, reserved_for=None) -> StockMove:
     rules, locs = _validate_context(company, branch, move_type, lines)
+    _guard_holds(company, branch, lines, locs, reserved_for)
     move = StockMove.objects.unscoped().create(
         company=company, branch=branch, reference=numbering.allocate(company=company, doc_type="stock_move", branch=branch),
         move_type=move_type, source_type=source_type, source_id=source_id, kind=kind, request_hash=h, memo=memo[:500],
@@ -316,6 +330,11 @@ def _post(actor, company, branch, move_type, source_type, source_id, kind, h, li
     audit.record(action="inventory.move.posted", actor=actor, obj=move,
                  after={"reference": move.reference, "move_type": move_type, "source_type": source_type,
                         "source_id": source_id, "lines": len(lines)})
+    if reserved_for is not None:
+        from apps.inventory.services import availability
+        for vid, q in {(ln.variant_id): sum((x.quantity for x in lines if x.variant_id == ln.variant_id and x.from_location_id), ZERO) for ln in lines}.items():
+            if q > 0:
+                availability.consume(actor=actor, company=company, branch=branch, source_type=reserved_for[0], source_id=reserved_for[1], variant_id=vid, quantity=q)
     events.emit(STOCK_MOVED, {"move_id": move.pk, "company_id": company.pk, "branch_id": branch.pk,
                               "move_type": move_type, "source_type": source_type, "source_id": source_id})
     return move

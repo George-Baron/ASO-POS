@@ -49,11 +49,12 @@ function FieldInput({ f, value, onChange, disabled }: { f: Field; value: string;
 }
 
 /** List + create + edit screen for a setup entity. Starts empty: nothing is pre-seeded, so the empty state says how to begin. */
-export default function MasterData({ title, noun, path, managePerm, fields, columns, emptyHint, noEdit = false, extraActions }: {
+export default function MasterData({ title, noun, path, managePerm, fields, columns, emptyHint, noEdit = false, extraActions, rowActions }: {
   title: string; noun: string; path: string; managePerm: string; fields: Field[];
   columns: { header: string; cell: (r: Row) => React.ReactNode }[]; emptyHint: string;
   noEdit?: boolean; // the API has no update for this record (create-only)
   extraActions?: (reload: () => Promise<void>) => React.ReactNode;
+  rowActions?: (row: Row, reload: () => Promise<void>) => React.ReactNode; // extra per-row buttons, shown to people who can manage
 }) {
   const { can } = useAuth();
   const { rows, error, loading, reload } = useList<Row>(path);
@@ -126,7 +127,7 @@ export default function MasterData({ title, noun, path, managePerm, fields, colu
             {rows.map((r) => (
               <tr key={r.id}>
                 {columns.map((c) => <td key={c.header}>{c.cell(r)}</td>)}
-                {canManage && !noEdit && <td><button className="secondary" onClick={() => open(r)} aria-label={`Edit ${String(r.code ?? r.id)}`}>Edit</button></td>}
+                {canManage && !noEdit && <td style={{ display: "flex", gap: 6 }}><button className="secondary" onClick={() => open(r)} aria-label={`Edit ${String(r.code ?? r.id)}`}>Edit</button>{rowActions?.(r, reload)}</td>}
               </tr>
             ))}
             {!loading && rows.length === 0 && (

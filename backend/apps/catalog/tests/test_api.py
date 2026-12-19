@@ -116,3 +116,39 @@ def test_screens_send_is_active_on_create_and_it_is_accepted(api_as, admin, comp
         assert r.status_code == 201, (path, r.content)
         assert r.json()["is_active"] is True
     assert new_product(c, company, unit_id, sku="ACT-1", is_active=True).status_code == 201
+
+
+# --- packaging (doc 28) ---------------------------------------------------------------------------------
+def test_packaging_api_create_list_edit_and_the_factor_needs_a_reason(api_as, admin, company, unit_id):
+    c = api_as(admin)
+    v = new_product(c, company, unit_id).json()["variants"][0]["id"]
+    r = c.post("/api/v1/packagings/", {"variant": v, "name": "Carton", "code": "ctn", "factor": "12", "barcode": "7001"}, format="json")
+    assert r.status_code == 201, r.content
+    pack = r.json()
+    assert pack["code"] == "ctn" and pack["factor"] == "12.0000" and pack["barcode_code"] == "7001"
+    listed = c.get(f"/api/v1/packagings/?variant={v}").json()
+    assert [p["id"] for p in (listed["results"] if isinstance(listed, dict) else listed)] == [pack["id"]]
+    assert c.patch(f"/api/v1/packagings/{pack['id']}/", {"factor": "24"}, format="json").json()["code"] == "reason_required"
+    ok = c.patch(f"/api/v1/packagings/{pack['id']}/", {"factor": "24", "reason": "supplier changed it"}, format="json")
+    assert ok.status_code == 200 and ok.json()["factor"] == "24.0000"
+    assert c.patch(f"/api/v1/packagings/{pack['id']}/", {"code": "X"}, format="json").json()["code"] == "immutable_field"
+    off = c.patch(f"/api/v1/packagings/{pack['id']}/", {"is_active": False}, format="json")
+    assert off.status_code == 200 and off.json()["is_active"] is False
+
+
+def test_packaging_api_clean_error_codes_and_scan_returns_the_pack(api_as, admin, company, unit_id):
+    c = api_as(admin)
+    v = new_product(c, company, unit_id).json()["variants"][0]["id"]
+    body = {"variant": v, "name": "Dozen", "code": "doz", "factor": "12", "barcode": "7002"}
+    assert c.post("/api/v1/packagings/", body, format="json").status_code == 201
+    dup = c.post("/api/v1/packagings/", {**body, "name": "Dozen 2", "barcode": "7003"}, format="json")
+    assert dup.status_code == 409 and dup.json()["code"] == "duplicate_packaging_code"
+    assert c.post("/api/v1/packagings/", {**body, "code": "d2", "factor": "0"}, format="json").json()["code"] == "bad_factor"
+    hit = c.get(f"/api/v1/catalog/scan/?company={company.pk}&code=7002").json()
+    assert hit["variant"] == v and float(hit["pack_quantity"]) == 12
+
+
+def test_packaging_needs_the_manage_permission(api_as, admin, company, unit_id, make_user):
+    v = new_product(api_as(admin), company, unit_id).json()["variants"][0]["id"]
+    r = api_as(make_user("nobody@x.com")).post("/api/v1/packagings/", {"variant": v, "name": "Box", "code": "bx", "factor": "6"}, format="json")
+    assert r.status_code in (400, 403, 404)

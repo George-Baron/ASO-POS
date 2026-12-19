@@ -15,6 +15,7 @@ class ReorderLevel(ScopedModel, TimeStamped):
     branch = models.ForeignKey("core.Branch", on_delete=models.PROTECT, related_name="+")
     variant = models.ForeignKey("catalog.Variant", on_delete=models.PROTECT, related_name="+")
     min_quantity = models.DecimalField(max_digits=20, decimal_places=4)  # low when on hand is at or below this
+    lead_time_days = models.PositiveIntegerField(default=0)  # days from ordering to receiving, used by replenishment suggestions
     reorder_quantity = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)  # how much to buy when low (a hint, not an order)
 
     class Meta:

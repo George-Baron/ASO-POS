@@ -35,16 +35,22 @@ function Periods() {
     if (!reason?.trim()) return;
     setMsg(""); try { await api(`/accounting/periods/${p.id}/reopen/`, { method: "POST", json: { reason: reason.trim() } }); await reload(); } catch (x) { setMsg(errorText(x)); }
   }
+  async function ask(p: Period) {
+    const reason = window.prompt(`Why should ${p.name} be reopened? A different person must approve before it can be.`);
+    if (!reason?.trim()) return;
+    setMsg(""); try { await api(`/accounting/periods/${p.id}/request-reopen/`, { method: "POST", json: { reason: reason.trim() } }); setMsg(`Asked to reopen ${p.name}. It waits in Approvals.`); } catch (x) { setMsg(errorText(x)); }
+  }
   return (
     <>
-      <p className="muted">Periods close in order. A period cannot close while an earlier one is open or a bank statement ending in it is not reconciled.</p>
+      <p className="muted">Periods close in order. A period cannot close while an earlier one is open or a bank statement ending in it is not reconciled. A closed period reopens only after you ask, with a reason, and a different person approves.</p>
       {error && <p className="error">{error}</p>}{msg && <p role="alert" className="error">{msg}</p>}
       <table>
-        <thead><tr><th>Period</th><th>From</th><th>To</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Period</th><th>From</th><th>To</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{rows.map((p) => (
           <tr key={p.id}><td>{p.name}</td><td>{p.start_date}</td><td>{p.end_date}</td><td><span className={`badge ${p.status === "open" ? "pending" : "approved"}`}>{p.status === "open" ? "Open" : "Closed"}</span></td>
             <td>{p.status === "open" && can("accounting.period.manage") && <><button className="secondary" aria-label={`Check ${p.name}`} onClick={() => void check(p)}>Check</button>{" "}
               <button aria-label={`Close ${p.name}`} onClick={() => void close(p)}>Close</button></>}
+              {p.status === "closed" && can("accounting.period.manage") && <button className="secondary" aria-label={`Ask to reopen ${p.name}`} onClick={() => void ask(p)}>Ask to reopen</button>}{" "}
               {p.status === "closed" && can("accounting.period.reopen") && <button className="secondary" aria-label={`Reopen ${p.name}`} onClick={() => void reopen(p)}>Reopen</button>}</td></tr>))}</tbody>
       </table>
       {checks && <div className="card" aria-label="Close check" style={{ marginTop: 16 }}>{checks.c.can_close ? <p>Nothing stops this period from closing.</p> : <><p>This period cannot close yet:</p><ul>{checks.c.blockers.map((b, i) => <li key={i}>{b.message}</li>)}</ul></>}</div>}

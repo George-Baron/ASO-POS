@@ -19,6 +19,7 @@ from apps.catalog.selectors import catalogue as catalog_sel
 from apps.core.exceptions import Conflict, ValidationFailure
 from apps.core.models import Branch, Company, StockLocation
 from apps.core.services import audit, numbering, rbac
+from apps.core.services.status_triggers import status_change
 from apps.inventory.models import (
     CycleCount,
     CycleCountLine,
@@ -297,7 +298,8 @@ def finish_count(*, actor, count: CycleCount, note: str = "") -> CycleCount:
             a = adj.create_adjustment(actor=actor, company=company, branch=branch, reason_code="count_correction", memo=f"Cycle count {c.reference}", lines=adj_lines)
             adj.submit_adjustment(actor=actor, adjustment=a)  # fails closed when no approval policy covers it
             c.adjustment = a
-        c.save(update_fields=["closing_note", "closed_at", "status", "adjustment"])
+        with status_change(actor, 'cycle count closed'):
+            c.save(update_fields=["closing_note", "closed_at", "status", "adjustment"])
         audit.record(action="inventory.count.closed", actor=actor, obj=c,
                      extra={"variances": len(adj_lines), "adjustment": c.adjustment.reference if c.adjustment_id else ""})
     return c
@@ -311,7 +313,8 @@ def cancel_count(*, actor, count: CycleCount, reason: str) -> CycleCount:
     with transaction.atomic():
         c = _open(count)
         c.status, c.closing_note, c.closed_at = "cancelled", reason, timezone.now()
-        c.save(update_fields=["status", "closing_note", "closed_at"])
+        with status_change(actor, reason):
+            c.save(update_fields=["status", "closing_note", "closed_at"])
         audit.record(action="inventory.count.cancelled", actor=actor, obj=c, extra={"reason": reason})
     return c
 

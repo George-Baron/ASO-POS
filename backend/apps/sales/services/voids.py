@@ -82,8 +82,8 @@ def void_sale(*, device_company_id: int, device_branch_id: int, terminal_id: int
         move = post_move(
             actor=cashier, company=company, branch=sale.branch, move_type="receipt", source_type="sale_void", source_id=str(sale.pk),
             posted_at=when, memo=reference,
-            lines=[Line(variant_id=ln.variant_id, quantity=ln.quantity, to_location_id=sale.terminal.stock_location_id,
-                        unit_cost=(ln.cost_amount / ln.quantity).quantize(FOUR) if ln.quantity else ZERO) for ln in lines])
+            lines=[Line(variant_id=ln.variant_id, quantity=ln.base_quantity, to_location_id=sale.terminal.stock_location_id,
+                        unit_cost=(ln.cost_amount / ln.base_quantity).quantize(FOUR) if ln.base_quantity else ZERO) for ln in lines])
         cost_total = sum((ml.cost_amount for ml in StockMoveLine.objects.unscoped().filter(move=move)), ZERO)
         jl = []
         if paid["cash"] > 0:

@@ -45,9 +45,9 @@ def shop(boss, company, till1, v1, v2, period, accounts, stocked, levels, policy
     return svc.set_store(actor=boss, company=company, enabled=True, terminal_id=till1.pk, service_user_id=boss.pk)
 
 
-def order(company, key="k1", qty="2", variant=None, **kw):
+def order(company, key="k1", qty="2", variant=None, zone_id=None, **kw):
     lines = [svc.CartLine(variant.pk, qty)]  # the API hands over whatever was typed
-    o, url, created = svc.checkout(company_code=company.code, client_key=key, lines=lines, **{**CUST, **kw})
+    o, url, created = svc.checkout(company_code=company.code, client_key=key, lines=lines, zone_id=zone_id, **{**CUST, **kw})
     return o, url, created
 
 

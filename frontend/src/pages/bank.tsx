@@ -77,7 +77,7 @@ function Reconcile({ id, onBack }: { id: number; onBack: () => Promise<void> }) 
             <button onClick={() => void post("finish")}>Finish reconciliation</button></p>}
         </div>)}
       <table>
-        <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{st.lines.map((l) => (
           <tr key={l.id}><td>{l.txn_date}</td><td>{l.description}</td><td>{money(l.amount)}</td><td>{l.matched_journal_line ? <span className="badge approved">Matched</span> : <span className="badge pending">To match</span>}</td>
             <td>{manage && (l.matched_journal_line
@@ -89,7 +89,7 @@ function Reconcile({ id, onBack }: { id: number; onBack: () => Promise<void> }) 
         <div className="card" aria-label="Matching ledger lines" style={{ marginTop: 16 }}>
           <h2>Ledger lines for {money(find.line.amount)}</h2>
           {find.cands.length === 0 ? <p className="muted">The books have no unmatched line with exactly this amount. If the bank charged or paid something not yet recorded, use Book it.</p>
-            : <table><thead><tr><th>Date</th><th>Entry</th><th>Description</th><th></th></tr></thead><tbody>{find.cands.map((c) => <tr key={c.journal_line}><td>{c.date}</td><td>{c.reference}</td><td>{c.description}</td><td><button aria-label={`Match to ${c.reference}`} onClick={() => void post("match", { line: find.line.id, journal_line: c.journal_line })}>Match</button></td></tr>)}</tbody></table>}
+            : <table><thead><tr><th>Date</th><th>Entry</th><th>Description</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{find.cands.map((c) => <tr key={c.journal_line}><td>{c.date}</td><td>{c.reference}</td><td>{c.description}</td><td><button aria-label={`Match to ${c.reference}`} onClick={() => void post("match", { line: find.line.id, journal_line: c.journal_line })}>Match</button></td></tr>)}</tbody></table>}
         </div>)}
       {booking && (
         <form className="card" aria-label="Book statement line" style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); void post("book", { line: booking.id, account: Number(counter), memo }); }}>
@@ -118,7 +118,7 @@ export function BankReconciliationPage() {
       {view === "new" && companyId != null && <NewStatement company={companyId} onDone={back} onCancel={() => setView("")} />}
       {can("accounting.bank.reconcile") && view === "" && <p><button onClick={() => setView("new")}>Enter a statement</button></p>}
       <table>
-        <thead><tr><th>Statement</th><th>Account</th><th>Period</th><th>Closing</th><th>Matched</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Statement</th><th>Account</th><th>Period</th><th>Closing</th><th>Matched</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {rows.map((s) => (
             <tr key={s.id}><td>{s.reference}</td><td>{s.account_code} {s.account_name}</td><td>{s.period_start} to {s.period_end}</td><td>{money(s.closing_balance)}</td><td>{s.lines_matched}/{s.lines_total}</td>

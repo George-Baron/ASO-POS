@@ -8,6 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.db.models import Q, Sum
 
+from apps.catalog.selectors import packaging as pack_sel
 from apps.core.exceptions import ValidationFailure
 from apps.inventory.models import StockLayer, StockQuant
 from apps.inventory.pricing.models import (
@@ -85,6 +86,14 @@ def _last_cost(layers) -> Decimal | None:
     return money(last.unit_cost) if last else None
 
 
+def pack_cost(company_id: int, variant_id: int, packaging_id: int | None, *, branch_id: int | None = None) -> Decimal | None:
+    """Cost of one pack: the base-unit cost x the pack's factor (cost is always held per base unit)."""
+    cost = current_cost(company_id, variant_id, branch_id=branch_id)
+    if cost is None or packaging_id is None:
+        return cost
+    return money(cost * pack_sel.get_pack(company_id, variant_id, packaging_id, allow_inactive=True).factor)
+
+
 @dataclass
 class PriceResult:
     unit_price: Decimal
@@ -99,6 +108,9 @@ class PriceResult:
     margin_pct: Decimal | None
     markup_pct: Decimal | None
     losers: list[dict] = field(default_factory=list)  # other eligible lists and why they lost
+    packaging_id: int | None = None  # the pack this price is for; None = base unit
+    factor: Decimal = ONE  # base units in one priced unit
+    derived: bool = False  # True when the pack had no price of its own and this is the piece price x factor
 
 
 def eligible_lists(company_id: int, on_date: date, branch_id: int | None, level_code: str | None):
@@ -118,24 +130,32 @@ def _tier(items: list[PriceListItem], quantity: Decimal) -> PriceListItem | None
 
 
 def resolve_price(company_id: int, variant_id: int, *, branch_id: int | None = None, quantity: Decimal | int | str = 1,
-                  level_code: str | None = None, on_date: date | None = None) -> PriceResult:
+                  level_code: str | None = None, on_date: date | None = None, packaging_id: int | None = None) -> PriceResult:
     """The unit price for a variant, and which price list decided it. Overlapping lists resolve by priority (higher
     wins), then a branch-specific list over a company-wide one, then the later start date, then the newer list.
-    Raises ``no_price`` if no live list prices the variant. A price below cost is flagged, not hidden."""
+    Raises ``no_price`` if no live list prices the variant. A price below cost is flagged, not hidden.
+    With ``packaging_id`` the price is per pack, ``quantity`` counts packs and cost is cost x factor; a pack with no
+    price of its own falls back to the piece price x factor and the result says ``derived``."""
     qty = Decimal(str(quantity))
     if qty <= 0:
         raise ValidationFailure("Quantity must be above zero.", code="bad_quantity")
     on_date = on_date or date.today()
     _, step = get_settings(company_id)
-    cost = current_cost(company_id, variant_id, branch_id=branch_id)
+    factor = ONE
+    if packaging_id is not None:
+        factor = pack_sel.get_pack(company_id, variant_id, packaging_id).factor
+    cost = pack_cost(company_id, variant_id, packaging_id, branch_id=branch_id)
     lists = list(eligible_lists(company_id, on_date, branch_id, level_code))
     items: dict[int, list[PriceListItem]] = {}
-    for it in PriceListItem.objects.unscoped().filter(price_list__in=lists, variant_id=variant_id):
+    for it in PriceListItem.objects.unscoped().filter(price_list__in=lists, variant_id=variant_id,
+                                                                                   packaging_id=packaging_id):
         items.setdefault(it.price_list_id, []).append(it)
     candidates, skipped = [], []
     for pl in lists:
         it = _tier(items.get(pl.pk, []), qty)
         method, value, tier = (it.method, it.value, it.min_quantity) if it else (pl.default_method, pl.default_value, None)
+        if packaging_id is not None and not it:
+            continue  # a list's default rule is for pieces; a pack without its own item is derived below
         if not method:
             continue  # this list says nothing about the variant
         price = price_from_formula(method, value, cost, step)
@@ -143,6 +163,15 @@ def resolve_price(company_id: int, variant_id: int, *, branch_id: int | None = N
             skipped.append({"price_list": pl.name, "reason": "needs a cost and none is known"})
             continue
         candidates.append((pl, method, value, tier, price))
+    if not candidates and packaging_id is not None:
+        base = resolve_price(company_id, variant_id, branch_id=branch_id, quantity=qty * factor, level_code=level_code, on_date=on_date)
+        price = money(base.unit_price * factor)
+        base.unit_price, base.packaging_id, base.factor, base.derived = price, packaging_id, factor, True
+        base.cost, base.min_quantity = cost, None
+        base.below_cost = cost is not None and price < cost
+        base.margin_pct = margin_pct(price, cost) if cost is not None else None
+        base.markup_pct = markup_pct(price, cost) if cost is not None else None
+        return base
     if not candidates:
         raise ValidationFailure("No live price list prices this product.", code="no_price", extra={"skipped": skipped})
     candidates.sort(key=lambda c: (-c[0].priority, c[0].branch_id is None, -c[0].start_date.toordinal(), -c[0].pk))
@@ -154,7 +183,8 @@ def resolve_price(company_id: int, variant_id: int, *, branch_id: int | None = N
         unit_price=price, price_list_id=pl.pk, price_list_name=pl.name, level_code=pl.level.code, method=method, value=value,
         min_quantity=tier, cost=cost, below_cost=cost is not None and price < cost,
         margin_pct=margin_pct(price, cost) if cost is not None else None,
-        markup_pct=markup_pct(price, cost) if cost is not None else None, losers=losers)
+        markup_pct=markup_pct(price, cost) if cost is not None else None, losers=losers,
+        packaging_id=packaging_id, factor=factor)
 
 
 def below_cost_items(price_list: PriceList) -> list[dict]:
@@ -162,10 +192,10 @@ def below_cost_items(price_list: PriceList) -> list[dict]:
     _, step = get_settings(price_list.company_id)
     out = []
     for it in PriceListItem.objects.unscoped().filter(price_list=price_list).select_related("variant"):
-        cost = current_cost(price_list.company_id, it.variant_id, branch_id=price_list.branch_id)
+        cost = pack_cost(price_list.company_id, it.variant_id, it.packaging_id, branch_id=price_list.branch_id)
         price = price_from_formula(it.method, it.value, cost, step)
         if price is not None and cost is not None and price < cost:
-            out.append({"variant_id": it.variant_id, "sku": it.variant.sku, "min_quantity": str(it.min_quantity),
+            out.append({"variant_id": it.variant_id, "packaging_id": it.packaging_id, "sku": it.variant.sku, "min_quantity": str(it.min_quantity),
                         "price": str(price), "cost": str(cost)})
     return out
 

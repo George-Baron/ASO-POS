@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 
 from apps.core.exceptions import PermissionFailure, ValidationFailure
 from apps.core.models import (
@@ -36,6 +38,7 @@ def user_grants(user) -> list[Grant]:
     rows = (
         RoleAssignment.objects.unscoped()
         .filter(user_id=user.pk)
+        .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
         .select_related("role")
         .values_list("role__permissions", "company_id", "branch_id", "role__requires_mfa")
     )
@@ -84,9 +87,19 @@ def require_company_perm(user, perm: str, company_id: int) -> None:
         raise PermissionFailure(f"Missing permission {perm}")
 
 
+_READ_SUFFIXES = (".view", ".report", ".read")
+
+
+def branch_is_closed(branch_id: int | None) -> bool:
+    return bool(branch_id) and Branch.objects.unscoped().filter(pk=branch_id, is_active=False).exists()
+
+
 def require_perm(user, perm: str, company_id: int | None = None, branch_id: int | None = None) -> None:
     if not has_perm(user, perm, company_id, branch_id):
         raise PermissionFailure(f"Missing permission {perm}")
+    # A closed branch keeps its history but takes no new transactions. Reading and administration still work.
+    if branch_id and not perm.endswith(_READ_SUFFIXES) and not perm.startswith("core.") and branch_is_closed(branch_id):
+        raise PermissionFailure("This branch is closed and takes no new transactions.", code="branch_closed")
 
 
 def permission_summary(user) -> list[dict]:
@@ -135,7 +148,8 @@ def check_separation_of_duties(user: User, role: Role, company: Company) -> None
 
 @transaction.atomic
 def assign_role(
-    *, actor, user: User, role: Role, company: Company, branch: Branch | None = None
+    *, actor, user: User, role: Role, company: Company, branch: Branch | None = None,
+    expires_at=None, reason: str = "",
 ) -> RoleAssignment:
     if branch is not None and branch.company_id != company.pk:
         raise ValidationFailure("Branch does not belong to the company.")
@@ -144,8 +158,10 @@ def assign_role(
     existing = RoleAssignment.objects.unscoped().filter(user=user, role=role, company=company, branch=branch)
     if existing.exists():
         raise ValidationFailure("This user already holds that role in that scope.", code="duplicate")
+    if expires_at is not None and expires_at <= timezone.now():
+        raise ValidationFailure("The end of temporary access must be in the future.", code="bad_expiry")
     obj = RoleAssignment.objects.unscoped().create(
-        user=user, role=role, company=company, branch=branch, created_by=actor
+        user=user, role=role, company=company, branch=branch, created_by=actor, expires_at=expires_at, reason=reason
     )
     invalidate(user)
     audit.record(action="roleassignment.create", actor=actor, obj=obj, after=audit.snapshot(obj))
@@ -202,3 +218,40 @@ def add_incompatible_pair(*, actor, role_a: Role, role_b: Role, reason: str = ""
     pair, _ = IncompatibleRolePair.objects.get_or_create(role_a=a, role_b=b, defaults={"reason": reason})
     audit.record(action="incompatiblerolepair.create", actor=actor, obj=pair, after=audit.snapshot(pair))
     return pair
+
+
+MAX_DELEGATION_DAYS = 90
+
+
+@transaction.atomic
+def delegate_role(*, actor, user: User, role: Role, company: Company, branch: Branch | None, expires_at, reason: str) -> RoleAssignment:
+    """Lend one of your own roles to a colleague for a limited time (cover for leave). You can only lend what you
+    hold yourself in that scope, it must end within 90 days, and a reason is required."""
+    if not (reason or "").strip():
+        raise ValidationFailure("A reason is required.", code="reason_required")
+    if expires_at is None:
+        raise ValidationFailure("Delegated access must have an end date.", code="expiry_required")
+    if expires_at > timezone.now() + timedelta(days=MAX_DELEGATION_DAYS):
+        raise ValidationFailure(f"Delegated access cannot run longer than {MAX_DELEGATION_DAYS} days.", code="expiry_too_long")
+    if user.pk == actor.pk:
+        raise ValidationFailure("You cannot delegate to yourself.", code="self_delegation")
+    require_perm(actor, "core.assignment.delegate", company.pk, branch.pk if branch else None)
+    if not getattr(actor, "is_superuser", False):
+        for p in role.permissions:
+            if not has_perm(actor, p, company.pk, branch.pk if branch else None):
+                raise PermissionFailure("You can only delegate a role whose permissions you hold yourself.", code="delegation_exceeds_holder")
+    obj = assign_role_as_system(actor=actor, user=user, role=role, company=company, branch=branch, expires_at=expires_at, reason=reason)
+    return obj
+
+
+def assign_role_as_system(*, actor, user, role, company, branch, expires_at, reason):
+    if branch is not None and branch.company_id != company.pk:
+        raise ValidationFailure("Branch does not belong to the company.")
+    check_separation_of_duties(user, role, company)
+    if RoleAssignment.objects.unscoped().filter(user=user, role=role, company=company, branch=branch).exists():
+        raise ValidationFailure("This user already holds that role in that scope.", code="duplicate")
+    obj = RoleAssignment.objects.unscoped().create(user=user, role=role, company=company, branch=branch, created_by=actor,
+                                                   delegated_by=actor, expires_at=expires_at, reason=reason)
+    invalidate(user)
+    audit.record(action="roleassignment.delegate", actor=actor, obj=obj, after=audit.snapshot(obj))
+    return obj

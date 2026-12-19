@@ -12,3 +12,4 @@ class CustomersConfig(AppConfig):
 
         events.subscribe(loyalty_rule.SALE_RECORDED, loyalty_rule.on_sale_recorded)
         events.subscribe(loyalty_rule.SALE_VOIDED, loyalty_rule.on_sale_voided)
+        events.subscribe(loyalty_rule.POINTS_REDEEMED, loyalty_rule.on_points_redeemed)

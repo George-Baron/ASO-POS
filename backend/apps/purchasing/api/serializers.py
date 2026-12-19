@@ -48,7 +48,7 @@ class OrderLineSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PurchaseOrderLine
-        fields = ["line_no", "variant", "sku", "product_name", "track_batches", "track_expiry", "quantity", "unit_cost", "received_quantity"]
+        fields = ["line_no", "variant", "sku", "product_name", "track_batches", "track_expiry", "quantity", "unit_cost", "received_quantity", "packaging_id", "packaging_name", "factor", "pack_quantity", "pack_unit_cost"]
         read_only_fields = fields
 
 
@@ -71,6 +71,8 @@ class OrderLineInSerializer(serializers.Serializer):
     variant = serializers.IntegerField()
     quantity = serializers.DecimalField(max_digits=20, decimal_places=4)
     unit_cost = serializers.DecimalField(max_digits=20, decimal_places=4)
+    packaging = serializers.IntegerField(required=False, allow_null=True, default=None,
+                                         help_text="Pack bought; quantity and unit_cost then count packs. Omit for the base unit.")
 
 
 class OrderCreateSerializer(serializers.Serializer):
@@ -95,7 +97,7 @@ class ReceiptLineSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = GoodsReceiptLine
-        fields = ["id", "line_no", "variant", "sku", "quantity", "unit_cost", "ordered_unit_cost", "batch", "batch_number", "billed"]
+        fields = ["id", "line_no", "variant", "sku", "quantity", "unit_cost", "ordered_unit_cost", "batch", "batch_number", "billed", "packaging_id", "packaging_name", "factor", "pack_quantity", "pack_unit_cost"]
         read_only_fields = fields
 
     def get_billed(self, obj) -> str:
@@ -125,6 +127,8 @@ class ReceiptLineInSerializer(serializers.Serializer):
     unit_cost = serializers.DecimalField(max_digits=20, decimal_places=4, required=False, allow_null=True, default=None)
     batch_number = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
     expiry_on = serializers.DateField(required=False, allow_null=True, default=None)
+    packaging = serializers.IntegerField(required=False, allow_null=True, default=None,
+                                         help_text="Pack received; quantity and unit_cost then count packs. Omit for the base unit.")
 
 
 class ReceiptCreateSerializer(serializers.Serializer):

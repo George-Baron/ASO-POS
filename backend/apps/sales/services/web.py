@@ -22,13 +22,23 @@ from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from apps.accounting.services.posting import JLine, post_entry
 from apps.catalog.models import Product, Variant
 from apps.core.exceptions import Conflict, NotFound, ValidationFailure
 from apps.core.models import Company
 from apps.core.services import audit, numbering, rbac
+from apps.core.services.status_triggers import status_change
 from apps.inventory.models import StockQuant
 from apps.inventory.pricing.lookup import resolve_price
-from apps.sales.models import PaymentEventLog, StoreSettings, WebOrder, WebOrderLine
+from apps.inventory.services import availability
+from apps.sales.models import (
+    DeliveryZone,
+    PaymentEventLog,
+    PostingAccounts,
+    StoreSettings,
+    WebOrder,
+    WebOrderLine,
+)
 from apps.sales.services import paystack
 from apps.sales.services.sales import PaymentIn, SaleLineIn, _q, record_sale, vat_rule
 
@@ -49,7 +59,7 @@ class CartLine:
 
 # ---- settings -------------------------------------------------------------------------------------------------------
 
-def set_store(*, actor, company: Company, enabled: bool, terminal_id: int | None, service_user_id: int | None) -> StoreSettings:
+def set_store(*, actor, company: Company, enabled: bool, terminal_id: int | None, service_user_id: int | None, delivery_income_id: int | None = None) -> StoreSettings:
     from apps.core.models import User
     from apps.sales.models import PostingAccounts, Terminal
 
@@ -65,10 +75,16 @@ def set_store(*, actor, company: Company, enabled: bool, terminal_id: int | None
             raise ValidationFailure("That user cannot post sales at the terminal's branch. Give them a sales role there first.", code="service_user_cannot_post")
         if not PostingAccounts.objects.unscoped().filter(company=company).exists():
             raise Conflict("Set the till sales accounts first; web sales post to the same accounts.", code="posting_accounts_missing")
+    income = None
+    if delivery_income_id:
+        from apps.accounting.models import Account
+        income = Account.objects.unscoped().filter(pk=delivery_income_id, company=company, type="income", is_postable=True).first()
+        if income is None:
+            raise ValidationFailure("The delivery income account must be a postable income account of this company.", code="bad_account")
     with transaction.atomic():
         row, _ = StoreSettings.objects.unscoped().select_for_update().get_or_create(company=company)
         before = {"enabled": row.enabled, "terminal": row.terminal_id, "service_user": row.service_user_id}
-        row.enabled, row.terminal, row.service_user = enabled, term, user
+        row.enabled, row.terminal, row.service_user, row.delivery_income = enabled, term, user, income
         row.save()
         audit.record(action="sales.store.set", actor=actor, obj=row, before=before,
                      after={"enabled": enabled, "terminal": term.pk if term else None, "service_user": user.pk if user else None})
@@ -85,10 +101,15 @@ def _store(company_code: str) -> tuple[Company, StoreSettings]:
 
 # ---- the catalogue --------------------------------------------------------------------------------------------------
 
-def _available(company_id: int, location_id: int, variant_ids) -> dict[int, Decimal]:
+def _available(company_id: int, location_id: int, variant_ids, branch_id: int | None = None) -> dict[int, Decimal]:
+    """What the shop may promise: stock at the shop's location, less what is reserved or on hold for others."""
     rows = StockQuant.objects.unscoped().filter(company_id=company_id, location_id=location_id, variant_id__in=list(variant_ids)) \
         .values("variant_id").annotate(q=Sum("quantity"))
-    return {r["variant_id"]: r["q"] or ZERO for r in rows}
+    out = {r["variant_id"]: r["q"] or ZERO for r in rows}
+    if branch_id is not None:
+        for vid in list(out):
+            out[vid] = min(out[vid], availability.available(branch_id, vid))
+    return out
 
 
 def _price(company_id: int, branch_id: int, variant_id: int, qty: Decimal) -> Decimal | None:
@@ -106,7 +127,7 @@ def catalogue(company_code: str) -> dict:
     term = st.terminal
     variants = list(Variant.objects.unscoped().select_related("product", "product__unit")
                     .filter(company=company, is_active=True, product__is_active=True, product__online=True).order_by("product__name", "sku")[:2000])
-    stock = _available(company.pk, term.stock_location_id, [v.pk for v in variants])
+    stock = _available(company.pk, term.stock_location_id, [v.pk for v in variants], term.branch_id)
     vat_on, vat_rate = vat_rule(company.pk)
     out = []
     for v in variants:
@@ -120,7 +141,23 @@ def catalogue(company_code: str) -> dict:
         out.append({"variant": v.pk, "sku": v.sku, "name": (p.name + (f" {v.name}" if v.name else ""))[:300], "description": p.description[:1000],
                     "unit": p.unit.name if hasattr(p.unit, "name") else "", "price": str(price), "tax_rate": str(rate),
                     "in_stock": unlimited or avail > 0, "max_quantity": None if unlimited else str(max(avail, ZERO))})
-    return {"company": company.name, "currency": company.base_currency, "vat_included_in_price": False, "products": out}
+    return {"company": company.name, "currency": company.base_currency, "vat_included_in_price": False, "products": out,
+            "delivery_zones": [{"id": z.pk, "name": z.name, "areas": z.areas, "fee": str(z.fee)} for z in DeliveryZone.objects.unscoped().filter(company=company, is_active=True).order_by("name")]}
+
+
+def _zone(company: Company, st: StoreSettings, zone_id: int | None) -> DeliveryZone | None:
+    """Delivery is by zone, with the fee the company typed. If the company has zones the customer must choose one; a fee needs an account to be booked to."""
+    zones = list(DeliveryZone.objects.unscoped().filter(company=company, is_active=True))
+    if zone_id is None:
+        if zones:
+            raise ValidationFailure("Choose where we should deliver.", code="zone_required")
+        return None
+    zone = next((z for z in zones if z.pk == zone_id), None)
+    if zone is None:
+        raise ValidationFailure("We do not deliver to that area.", code="unknown_zone")
+    if zone.fee > 0 and st.delivery_income_id is None:
+        raise Conflict("Delivery fees cannot be taken until the shop's delivery income account is set.", code="delivery_account_missing")
+    return zone
 
 
 # ---- checkout -------------------------------------------------------------------------------------------------------
@@ -142,7 +179,7 @@ def _clean_customer(name, phone, email, address):
     return name[:200], phone, email, address[:500]
 
 
-def checkout(*, company_code: str, client_key: str, name: str, phone: str, email: str, address: str, lines: list[CartLine]) -> tuple[WebOrder, str, bool]:
+def checkout(*, company_code: str, client_key: str, name: str, phone: str, email: str, address: str, lines: list[CartLine], zone_id: int | None = None) -> tuple[WebOrder, str, bool]:
     """Returns ``(order, payment_url, created)``. A repeated client_key with the same cart returns the same order and payment page."""
     company, st = _store(company_code)
     key = (client_key or "").strip()
@@ -162,7 +199,7 @@ def checkout(*, company_code: str, client_key: str, name: str, phone: str, email
         if not q.is_finite() or q <= 0 or q > MAX_QTY or q != q.quantize(Decimal("0.0001")):
             raise ValidationFailure("Each quantity must be above zero (and a sensible size).", code="bad_quantity")
         merged[ln.variant_id] = merged.get(ln.variant_id, ZERO) + q
-    h = _hash(sorted(merged.items()), name, phone, email, address)
+    h = _hash(sorted(merged.items()), name, phone, email, address, zone_id)
     ex = WebOrder.objects.unscoped().filter(company=company, client_key=key).first()
     if ex is not None:
         if ex.request_hash != h:
@@ -173,7 +210,8 @@ def checkout(*, company_code: str, client_key: str, name: str, phone: str, email
     term = st.terminal
     variants = {v.pk: v for v in Variant.objects.unscoped().select_related("product")
                 .filter(pk__in=list(merged), company=company, is_active=True, product__is_active=True, product__online=True)}
-    stock = _available(company.pk, term.stock_location_id, list(merged))
+    stock = _available(company.pk, term.stock_location_id, list(merged), term.branch_id)
+    zone = _zone(company, st, zone_id)
     vat_on, vat_rate = vat_rule(company.pk)
     rows = []
     for vid, qty in merged.items():
@@ -196,7 +234,8 @@ def checkout(*, company_code: str, client_key: str, name: str, phone: str, email
             order = WebOrder.objects.unscoped().create(
                 company=company, branch=term.branch, reference=numbering.allocate(company=company, doc_type="web_order", branch=term.branch),
                 client_key=key, request_hash=h, paystack_reference="pending", customer_name=name, customer_phone=phone, customer_email=email,
-                delivery_address=address, subtotal=subtotal, tax_total=tax, total=subtotal + tax)
+                delivery_address=address, subtotal=subtotal, tax_total=tax, delivery_zone=zone, delivery_fee=zone.fee if zone else ZERO,
+                total=subtotal + tax + (zone.fee if zone else ZERO))
             order.paystack_reference = f"{order.reference.replace('/', '-')}-{order.public_token[:8].replace('_', 'x').replace('-', 'y')}"
             order.save(update_fields=["paystack_reference"])
             WebOrderLine.objects.unscoped().bulk_create([
@@ -263,8 +302,34 @@ def confirm_payment(*, reference: str, status: str, amount_kobo: int, currency: 
         o.save(update_fields=["status", "paid_at", "payment_issue", "updated_at"])
         _log(reference, event, "paid")
         audit.record(action="sales.web_order.paid", actor=None, obj=o, extra={"reference": o.reference, "total": str(o.total)})
-    post_order(o)
+        reserved = _reserve(o)
+    if reserved:
+        post_order(o)
     return "paid"
+
+
+def _reserve(o: WebOrder) -> bool:
+    """Payment is confirmed: set the goods aside now, under the stock lock, so a till sale cannot take the same last unit. If another buyer
+    got there first the order stays paid but unposted with a clear note, and a person refunds it on Paystack."""
+    st = StoreSettings.objects.unscoped().select_related("terminal", "service_user").filter(company_id=o.company_id).first()
+    if st is None or st.terminal_id is None or st.service_user_id is None:
+        WebOrder.objects.unscoped().filter(pk=o.pk).update(posting_error="The shop's terminal and posting user are not set.")
+        return False
+    lines = [availability.ReserveIn(ln.variant_id, ln.quantity) for ln in WebOrderLine.objects.unscoped().filter(order=o).select_related("variant__product")
+             if not (ln.variant.product.kind == Product.SERVICE or ln.variant.product.allow_negative_stock)]
+    if not lines:
+        return True
+    try:
+        with transaction.atomic():
+            availability.reserve(actor=st.service_user, company=o.company, branch=st.terminal.branch, source_type="web_order", source_id=str(o.pk), lines=lines)
+        return True
+    except Conflict as e:
+        msg = f"Paid, but the stock is gone ({e.message}). Refund the customer on Paystack."[:500]
+    except Exception as e:  # noqa: BLE001
+        msg = f"Paid, but the stock could not be set aside: {getattr(e, 'message', None) or e}"[:500]
+    WebOrder.objects.unscoped().filter(pk=o.pk).update(payment_issue=msg, posting_error="Not posted: stock could not be reserved.")
+    audit.record(action="sales.web_order.not_reserved", actor=None, obj=o, extra={"note": msg})
+    return False
 
 
 def post_order(order: WebOrder) -> bool:
@@ -280,10 +345,16 @@ def post_order(order: WebOrder) -> bool:
             if st is None or st.terminal_id is None or st.service_user_id is None:
                 raise Conflict("The shop's terminal and posting user are not set.", code="store_not_set_up")
             lines = [SaleLineIn(ln.variant_id, ln.quantity, ln.unit_price, ln.tax_rate) for ln in WebOrderLine.objects.unscoped().filter(order=o).order_by("line_no")]
+            goods = o.subtotal + o.tax_total
             sale, _ = record_sale(actor=st.service_user, terminal=st.terminal, client_txn_id=o.paystack_reference[:64], sold_at=o.paid_at, lines=lines,
-                                  payments=[PaymentIn("card", o.total, o.paystack_reference)])
-            if sale.total != o.total:
-                raise Conflict(f"The posted sale total {sale.total:f} differs from the order total {o.total:f}.", code="total_changed")
+                                  payments=[PaymentIn("card", goods, o.paystack_reference)], reserved_for=("web_order", str(o.pk)))
+            if sale.total != goods:
+                raise Conflict(f"The posted sale total {sale.total:f} differs from the order total {goods:f}.", code="total_changed")
+            if o.delivery_fee > 0:
+                accts = PostingAccounts.objects.unscoped().get(company_id=o.company_id)
+                post_entry(actor=st.service_user, company=o.company, branch=o.branch, entry_date=timezone.localdate(o.paid_at), source_type="web_delivery_fee",
+                           source_id=str(o.pk), memo=f"{o.reference} delivery",
+                           lines=[JLine(accts.bank_id, debit=o.delivery_fee, description=o.reference), JLine(st.delivery_income_id, credit=o.delivery_fee, description=o.reference)])
             o.sale, o.posting_error = sale, ""
             o.save(update_fields=["sale", "posting_error", "updated_at"])
             audit.record(action="sales.web_order.posted", actor=None, obj=o, extra={"sale": sale.pk, "receipt": sale.receipt_no})
@@ -327,7 +398,8 @@ def _advance(actor, order: WebOrder, allowed: tuple[str, ...], to: str) -> WebOr
         if o.sale_id is None:
             raise Conflict("Post this order to the books first (the stock may have run out).", code="not_posted")
         before, o.status = o.status, to
-        o.save(update_fields=["status", "updated_at"])
+        with status_change(actor, f'web order {to}'):
+            o.save(update_fields=["status", "updated_at"])
         audit.record(action=f"sales.web_order.{to}", actor=actor, obj=o, before={"status": before}, after={"status": to})
     return o
 

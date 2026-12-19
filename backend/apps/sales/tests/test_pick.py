@@ -167,3 +167,55 @@ def test_picking_needs_the_permission(make_user, grant, roles, company, cust_ord
     grant(nobody, roles["viewer"], company)
     with pytest.raises(PermissionFailure):
         new(nobody, order=cust_order)
+
+
+# ---- Step 7: the driver confirms delivery ------------------------------------------------------------------------
+def dispatched(boss, cust_order):
+    pl, _ = new(boss, order=cust_order)
+    pick_all(boss, pl)
+    svc.pack(actor=boss, pick_list=pl, packages=2)
+    svc.dispatch(actor=boss, pick_list=pl, carrier="Driver Musa", waybill="W1")
+    pl.refresh_from_db()
+    return pl
+
+
+def test_a_driver_confirms_delivery_with_who_received_it_and_a_repeat_changes_nothing(boss, cust_order):
+    pl = dispatched(boss, cust_order)
+    done = svc.deliver(actor=boss, pick_list=pl, received_by="Ada Obi", note="Left with security")
+    assert (done.status, done.delivered_to, done.delivery_note, done.delivered_by_id) == ("delivered", "Ada Obi", "Left with security", boss.pk)
+    stamp = done.delivered_at
+    again = svc.deliver(actor=boss, pick_list=pl, received_by="Someone Else")  # the phone retried after being offline
+    assert again.delivered_to == "Ada Obi" and again.delivered_at == stamp
+
+
+def test_delivery_needs_a_receiver_a_dispatched_list_and_the_permission(boss, company, cust_order, make_user, grant):
+    from apps.core.models import Role
+    pl, _ = new(boss, order=cust_order)
+    with pytest.raises(Conflict):
+        svc.deliver(actor=boss, pick_list=pl, received_by="Ada")  # not dispatched yet
+    pick_all(boss, pl)
+    svc.pack(actor=boss, pick_list=pl, packages=1)
+    svc.dispatch(actor=boss, pick_list=pl, carrier="Musa")
+    with pytest.raises(ValidationFailure) as e:
+        svc.deliver(actor=boss, pick_list=pl, received_by=" ")
+    assert e.value.code == "receiver_required"
+    packer = grant(make_user("pk7@x.com"), Role.objects.create(name="Packer7", permissions=["sales.pick.manage", "sales.pick.view"]), company).user
+    with pytest.raises(PermissionFailure):
+        svc.deliver(actor=packer, pick_list=pl, received_by="Ada")
+    driver = grant(make_user("dr7@x.com"), Role.objects.create(name="Driver7", permissions=["sales.pick.view", "sales.pick.deliver"]), company).user
+    assert svc.deliver(actor=driver, pick_list=pl, received_by="Ada").status == "delivered"
+
+
+def test_a_web_order_becomes_delivered_when_its_last_pick_list_is(boss, shop, company, v1):
+    o, _, _ = web_order(company, "w1", qty="2", variant=v1)
+    pay(o)
+    o.refresh_from_db()
+    pl, _ = new(boss, web=o)
+    pick_all(boss, pl)
+    svc.pack(actor=boss, pick_list=pl, packages=1)
+    svc.dispatch(actor=boss, pick_list=pl, carrier="Musa")
+    o.refresh_from_db()
+    assert o.status == WebOrder.DISPATCHED
+    svc.deliver(actor=boss, pick_list=pl, received_by="Ada")
+    o.refresh_from_db()
+    assert o.status == WebOrder.DELIVERED

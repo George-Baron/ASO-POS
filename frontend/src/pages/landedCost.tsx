@@ -67,7 +67,7 @@ export function LandedCostsPage() {
       {creating && can("purchasing.landed.create") && <NewLanded onCancel={() => setCreating(false)} onDone={async () => { setCreating(false); await reload(); }} />}
       {can("purchasing.landed.create") && !creating && <p><button onClick={() => setCreating(true)}>Add landed cost</button></p>}
       <table>
-        <thead><tr><th>Reference</th><th>Receipt</th><th>Charge</th><th>Amount</th><th>Into stock</th><th>Expensed</th><th></th></tr></thead>
+        <thead><tr><th>Reference</th><th>Receipt</th><th>Charge</th><th>Amount</th><th>Into stock</th><th>Expensed</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {rows.map((l) => (
             <tr key={l.id}><td>{l.reference}</td><td>{l.receipt_reference}</td><td>{label(l.charge_type)}{l.description ? ` · ${l.description}` : ""}</td><td>{money(l.amount)}</td>

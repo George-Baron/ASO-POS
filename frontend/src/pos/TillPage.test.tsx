@@ -421,7 +421,7 @@ describe("refused sales on the till", () => {
     expect(screen.getByText(/Change given/)).toBeInTheDocument();
     expect(screen.getByText(/Served by Ada/)).toBeInTheDocument();
     await u.click(screen.getAllByRole("button", { name: "Print receipt" })[0]);
-    expect(print).toHaveBeenCalled();
+    await vi.waitFor(() => expect(print).toHaveBeenCalled());
   });
 
   describe("voiding and clearing", () => {

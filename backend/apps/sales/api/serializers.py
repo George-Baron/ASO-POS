@@ -36,6 +36,9 @@ class SaleLineInSerializer(serializers.Serializer):
     unit_price = serializers.DecimalField(max_digits=20, decimal_places=4, required=False, allow_null=True, default=None)
     tax_rate = serializers.DecimalField(max_digits=7, decimal_places=4, required=False, default=0)
     discount_percent = serializers.DecimalField(max_digits=7, decimal_places=4, required=False, default=0)
+    packaging = serializers.IntegerField(required=False, allow_null=True, default=None, help_text="Pack sold; omit for the base unit.")
+    factor = serializers.DecimalField(max_digits=20, decimal_places=4, required=False, allow_null=True, default=None,
+                                      help_text="Pack size the till saw; the sale is refused if the office has changed it.")
 
 
 class PaymentInSerializer(serializers.Serializer):
@@ -68,7 +71,7 @@ class SaleLineSerializer(serializers.ModelSerializer):
     class Meta:
         model = SaleLine
         fields = ["id", "line_no", "variant", "sku", "returnable", "quantity", "unit_price", "tax_rate", "discount_percent", "net_amount", "tax_amount", "list_price",
-                  "price_source", "price_differs"]
+                  "price_source", "price_differs", "packaging_id", "packaging_name", "factor", "base_quantity"]
 
 
 class SalePaymentSerializer(serializers.ModelSerializer):
@@ -132,8 +135,9 @@ class SyncSaleInSerializer(serializers.Serializer):
     sold_at = serializers.DateTimeField()
     cashier = serializers.IntegerField()
     customer = serializers.IntegerField(required=False, allow_null=True)
+    redeem_points = serializers.IntegerField(required=False, min_value=0, default=0, help_text="Loyalty points spent on this sale; the server turns them into a payment at the company's point value.")
     lines = SaleLineInSerializer(many=True)
-    payments = PaymentInSerializer(many=True)
+    payments = PaymentInSerializer(many=True, allow_empty=True)
 
 
 class SyncSalesBatchSerializer(serializers.Serializer):
@@ -166,8 +170,12 @@ class VoidSaleSerializer(serializers.Serializer):
 
 
 class SyncShiftEventSerializer(serializers.Serializer):
-    event = serializers.ChoiceField(choices=["open", "close"])
+    event = serializers.ChoiceField(choices=["open", "close", "cash_in", "cash_out"])
     client_shift_id = serializers.CharField(max_length=64)
+    client_move_id = serializers.CharField(max_length=64, required=False)  # cash_in / cash_out
+    amount = serializers.DecimalField(max_digits=20, decimal_places=4, required=False, coerce_to_string=True)
+    reason = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    approver = serializers.IntegerField(required=False, allow_null=True, default=None, help_text="Second person approving a close whose difference is above the company limit.")
     cashier = serializers.IntegerField()
     at = serializers.DateTimeField()
     opening_float = serializers.DecimalField(max_digits=20, decimal_places=4, required=False, coerce_to_string=True)
@@ -175,14 +183,61 @@ class SyncShiftEventSerializer(serializers.Serializer):
     note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 
     def validate(self, attrs):
-        need = "opening_float" if attrs["event"] == "open" else "counted_cash"
-        if need not in attrs:
-            raise serializers.ValidationError({need: "This field is required."})
+        needs = {"open": ["opening_float"], "close": ["counted_cash"], "cash_in": ["client_move_id", "amount"], "cash_out": ["client_move_id", "amount"]}[attrs["event"]]
+        for need in needs:
+            if need not in attrs:
+                raise serializers.ValidationError({need: "This field is required."})
         return attrs
 
 
 class SyncShiftsBatchSerializer(serializers.Serializer):
     events = SyncShiftEventSerializer(many=True, allow_empty=False, max_length=100)
+
+
+class TillRulesSerializer(serializers.Serializer):
+    company = serializers.IntegerField()
+    shift_variance_limit = serializers.CharField(required=False, allow_null=True, allow_blank=True, default=None,
+                                                 help_text="A drawer difference above this needs a second person to approve the close. Empty = not enforced.")
+    loyalty_value_per_point = serializers.CharField(required=False, default="0", help_text="Money one point is worth at the till. 0 switches redemption off.")
+    loyalty_offline_daily_cap = serializers.CharField(required=False, default="0", help_text="Most points one till may redeem a day. 0 allows none.")
+
+
+class SyncTillEventSerializer(serializers.Serializer):
+    """One thing the till did that is not a sale or a shift: a hold, recall or discard of a held sale, a line removed before payment, or a receipt reprint."""
+
+    event = serializers.ChoiceField(choices=["hold", "recall", "discard", "line_void", "reprint"])
+    client_event_id = serializers.CharField(max_length=64, help_text="The hold id for hold/recall/discard; any unique id for line_void and reprint.")
+    cashier = serializers.IntegerField()
+    at = serializers.DateTimeField()
+    customer = serializers.IntegerField(required=False, allow_null=True, default=None)
+    note = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    lines = serializers.ListField(child=serializers.DictField(), required=False, default=list)
+    reprice = serializers.BooleanField(required=False, default=False, help_text="recall: take today's prices (the cashier accepted). Otherwise the held prices are kept and differences are warned about.")
+    variant = serializers.IntegerField(required=False)
+    quantity = serializers.DecimalField(max_digits=20, decimal_places=4, required=False, coerce_to_string=True)
+    unit_price = serializers.DecimalField(max_digits=20, decimal_places=4, required=False, allow_null=True, coerce_to_string=True)
+    reason = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    receipt_no = serializers.CharField(max_length=40, required=False)
+
+    def validate(self, attrs):
+        need = {"hold": ["lines"], "recall": [], "discard": [], "line_void": ["variant", "quantity"], "reprint": ["receipt_no"]}[attrs["event"]]
+        for k in need:
+            if k not in attrs:
+                raise serializers.ValidationError({k: "This field is required."})
+        return attrs
+
+
+class SyncTillEventsBatchSerializer(serializers.Serializer):
+    events = SyncTillEventSerializer(many=True, allow_empty=False, max_length=100)
+
+
+class VoidReportRowSerializer(serializers.Serializer):
+    cashier = serializers.IntegerField()
+    cashier_name = serializers.CharField()
+    line_voids = serializers.IntegerField()
+    line_void_value = serializers.CharField()
+    sale_voids = serializers.IntegerField()
+    sale_void_value = serializers.CharField()
 
 
 class ShiftSerializer(serializers.ModelSerializer):
@@ -194,7 +249,7 @@ class ShiftSerializer(serializers.ModelSerializer):
     class Meta:
         model = Shift
         fields = ["id", "company", "branch", "terminal", "terminal_code", "cashier", "cashier_name", "opened_at", "opening_float",
-                  "closed_at", "counted_cash", "expected_cash", "variance", "expected_now", "close_note", "status"]
+                  "closed_at", "closed_by", "approved_by", "counted_cash", "expected_cash", "variance", "variance_entry_id", "expected_now", "close_note", "status"]
         read_only_fields = fields
 
     def get_status(self, o) -> str:
@@ -203,8 +258,8 @@ class ShiftSerializer(serializers.ModelSerializer):
     def get_expected_now(self, o) -> str:
         from django.utils import timezone
 
-        from apps.sales.services.shifts import cash_taken
-        return str(o.opening_float + cash_taken(o.terminal_id, o.opened_at, o.closed_at or timezone.now()))
+        from apps.sales.services.shifts import cash_taken, movement_total
+        return str(o.opening_float + cash_taken(o.terminal_id, o.opened_at, o.closed_at or timezone.now()) + movement_total(o.pk))
 
 
 class ReturnLineInSerializer(serializers.Serializer):

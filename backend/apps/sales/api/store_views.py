@@ -49,6 +49,7 @@ class CheckoutSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=40)
     email = serializers.CharField(max_length=254)
     address = serializers.CharField(max_length=500)
+    zone = serializers.IntegerField(required=False, allow_null=True, default=None)
     lines = CartLineSerializer(many=True)
 
 
@@ -61,7 +62,7 @@ class StoreCheckoutView(_Public):
         body.is_valid(raise_exception=True)
         d = body.validated_data
         order, url, created = svc.checkout(company_code=company_code, client_key=d["client_key"], name=d["name"], phone=d["phone"], email=d["email"],
-                                           address=d["address"], lines=[svc.CartLine(x["variant"], x["quantity"]) for x in d["lines"]])
+                                           address=d["address"], lines=[svc.CartLine(x["variant"], x["quantity"]) for x in d["lines"]], zone_id=d["zone"])
         return Response({"order": order.paystack_reference, "token": order.public_token, "payment_url": url, "total": str(order.total)},
                         status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
@@ -78,7 +79,7 @@ class StoreOrderView(_Public):
         o = svc.verify_and_confirm(o)
         lines = WebOrderLine.objects.unscoped().filter(order=o).order_by("line_no")
         return Response({"reference": o.reference, "status": o.status, "status_label": LABELS.get(o.status, o.status), "total": str(o.total),
-                         "currency": o.company.base_currency, "paid": o.status in ("paid", "dispatched", "delivered"),
+                         "delivery_fee": str(o.delivery_fee), "currency": o.company.base_currency, "paid": o.status in ("paid", "dispatched", "delivered"),
                          "lines": [{"name": ln.name, "quantity": str(ln.quantity), "unit_price": str(ln.unit_price), "amount": str(ln.line_subtotal + ln.line_tax)} for ln in lines]})
 
 
@@ -175,6 +176,7 @@ class StoreSettingsBody(serializers.Serializer):
     enabled = serializers.BooleanField()
     terminal = serializers.IntegerField(required=False, allow_null=True, default=None)
     service_user = serializers.IntegerField(required=False, allow_null=True, default=None)
+    delivery_income = serializers.IntegerField(required=False, allow_null=True, default=None)
 
 
 class StoreSettingsView(APIView):
@@ -189,7 +191,7 @@ class StoreSettingsView(APIView):
 
     def _out(self, company):
         st = StoreSettings.objects.unscoped().filter(company=company).first()
-        return {"enabled": bool(st and st.enabled), "terminal": st.terminal_id if st else None, "service_user": st.service_user_id if st else None,
+        return {"enabled": bool(st and st.enabled), "terminal": st.terminal_id if st else None, "service_user": st.service_user_id if st else None, "delivery_income": st.delivery_income_id if st else None,
                 "paystack_configured": paystack.configured(), "shop_path": f"/shop/{company.code}",
                 "terminals": [{"id": t.pk, "code": t.code, "name": t.name} for t in Terminal.objects.unscoped().filter(company=company, is_active=True).order_by("code")],
                 "users": [{"id": u.pk, "name": u.full_name or u.email, "email": u.email}
@@ -205,5 +207,5 @@ class StoreSettingsView(APIView):
         body.is_valid(raise_exception=True)
         d = body.validated_data
         company = self._company(request, d["company"])
-        svc.set_store(actor=request.user, company=company, enabled=d["enabled"], terminal_id=d["terminal"], service_user_id=d["service_user"])
+        svc.set_store(actor=request.user, company=company, enabled=d["enabled"], terminal_id=d["terminal"], service_user_id=d["service_user"], delivery_income_id=d.get("delivery_income"))
         return Response(self._out(company))

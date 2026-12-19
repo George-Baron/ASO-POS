@@ -17,6 +17,7 @@ from apps.accounting.models import JournalEntry
 from apps.accounting.services.posting import JLine, post_entry, reverse_entry
 from apps.catalog.models import Batch
 from apps.catalog.selectors import catalogue as catalog_sel
+from apps.catalog.selectors import packaging as pack_sel
 from apps.catalog.services.catalogue import normalise_code
 from apps.core.exceptions import Conflict, ValidationFailure
 from apps.core.models import Branch, Company, StockLocation
@@ -32,6 +33,7 @@ from apps.purchasing.models import (
     PurchasingAccounts,
     Supplier,
 )
+from apps.purchasing.services.orders import to_base_line
 
 CREATE, DIRECT, REVERSE = "purchasing.receipt.create", "purchasing.receipt.direct", "purchasing.receipt.reverse"
 FOUR = Decimal("0.0001")
@@ -47,6 +49,12 @@ class ReceiptLineIn:
     unit_cost: Decimal | None = None  # defaults to the order's cost; required for a direct receipt
     batch_number: str = ""
     expiry_on: date | None = None
+    packaging_id: int | None = None  # set: quantity counts packs and unit_cost is per pack
+    # filled in by _clean
+    packaging_name: str = ""
+    factor: Decimal = Decimal(1)
+    pack_quantity: Decimal | None = None
+    pack_unit_cost: Decimal | None = None
 
 
 def _dec(value, label: str, code: str) -> Decimal:
@@ -62,7 +70,8 @@ def _dec(value, label: str, code: str) -> Decimal:
 def _hash(company_id, branch_id, supplier_id, po_id, location_id, supplier_ref, received_at, lines) -> str:
     payload = [company_id, branch_id, supplier_id, po_id, location_id, supplier_ref, received_at.isoformat(),
                [[ln.variant_id, str(ln.quantity), None if ln.unit_cost is None else str(ln.unit_cost), ln.batch_number,
-                 ln.expiry_on.isoformat() if ln.expiry_on else None] for ln in lines]]
+                 ln.expiry_on.isoformat() if ln.expiry_on else None] + ([ln.packaging_id] if ln.packaging_id is not None else [])
+                for ln in lines]]
     return hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -101,7 +110,10 @@ def _clean(lines: list[ReceiptLineIn], po: PurchaseOrder | None, company: Compan
         if cost is None:
             if po is None:
                 raise ValidationFailure(n + "a unit cost is required when receiving without an order.", code="unit_cost_required")
-            cost = ordered[ln.variant_id].unit_cost
+            cost = ordered[ln.variant_id].unit_cost  # the order's cost per base unit
+            if ln.packaging_id is not None:
+                cost = (cost * pack_sel.get_pack(company.pk, ln.variant_id, ln.packaging_id, usage="purchase").factor).quantize(
+                    FOUR, rounding=ROUND_HALF_UP)  # shown per pack
         if cost < 0:
             raise ValidationFailure(n + "unit cost cannot be negative.", code="bad_unit_cost")
         bn = (ln.batch_number or "").strip()
@@ -112,7 +124,11 @@ def _clean(lines: list[ReceiptLineIn], po: PurchaseOrder | None, company: Compan
                 raise ValidationFailure(n + "this product is expiry tracked: an expiry date is required.", code="expiry_required")
         elif bn or ln.expiry_on:
             raise ValidationFailure(n + "this product is not batch tracked.", code="not_batch_tracked")
-        out.append(ReceiptLineIn(ln.variant_id, q, cost, bn, ln.expiry_on))
+        if ln.packaging_id is None:
+            out.append(ReceiptLineIn(ln.variant_id, q, cost, bn, ln.expiry_on))
+        else:
+            base_q, base_c, pack = to_base_line(company.pk, ln.variant_id, ln.packaging_id, q, cost)
+            out.append(ReceiptLineIn(ln.variant_id, base_q, base_c, bn, ln.expiry_on, ln.packaging_id, pack.name, pack.factor, q, cost))
     return out
 
 
@@ -185,7 +201,8 @@ def _post(actor, company, branch, supplier, po, location, key, h, supplier_ref, 
     GoodsReceiptLine.objects.unscoped().bulk_create([
         GoodsReceiptLine(receipt=gr, line_no=i, variant_id=ln.variant_id, quantity=ln.quantity, unit_cost=ln.unit_cost,
                          ordered_unit_cost=plines[ln.variant_id].unit_cost if po is not None else None,
-                         batch=batches[i - 1])
+                         batch=batches[i - 1], packaging_id=ln.packaging_id, packaging_name=ln.packaging_name, factor=ln.factor,
+                         pack_quantity=ln.pack_quantity, pack_unit_cost=ln.pack_unit_cost)
         for i, ln in enumerate(clean, 1)])
     move = ledger.post_move(
         actor=actor, company=company, branch=branch, move_type="receipt", source_type="goods_receipt", source_id=str(gr.pk),

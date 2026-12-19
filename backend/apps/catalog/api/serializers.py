@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from apps.catalog.models import Barcode, Batch, Brand, Category, Product, Unit, Variant
+from apps.catalog.models import Barcode, Batch, Brand, Category, Packaging, Product, Unit, Variant
 from apps.core.api.serializers import ScopedPKField
 from apps.core.models import Company
 
@@ -17,8 +17,9 @@ class UnitSerializer(_Base):
 
     class Meta(_Base.Meta):
         model = Unit
-        fields = ["id", "company", "code", "name", "is_active", "created_at"]
+        fields = ["id", "company", "code", "name", "allows_fraction", "is_active", "created_at"]
         read_only_fields = ["id", "created_at"]
+        extra_kwargs = {"allows_fraction": {"required": False}}
 
 
 class BrandSerializer(_Base):
@@ -49,6 +50,23 @@ class BarcodeSerializer(_Base):
         fields = ["id", "company", "variant", "variant_sku", "code", "is_primary", "pack_quantity", "created_at"]
         read_only_fields = ["id", "company", "created_at"]
         extra_kwargs = {"pack_quantity": {"required": False}, "is_primary": {"required": False}}
+
+
+class PackagingSerializer(_Base):
+    variant = ScopedPKField(queryset=Variant.objects)
+    variant_sku = serializers.CharField(source="variant.sku", read_only=True)
+    barcode = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=64,
+                                    help_text="Optional scan code for the pack; it must be unique like any barcode.")
+    barcode_code = serializers.CharField(source="barcode.code", read_only=True, default=None)
+    reason = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=500,
+                                   help_text="Required when the pack size (factor) changes; kept in the audit trail.")
+
+    class Meta(_Base.Meta):
+        model = Packaging
+        fields = ["id", "company", "variant", "variant_sku", "name", "code", "factor", "barcode", "barcode_code", "reason",
+                  "purchase_allowed", "sales_allowed", "default_sales", "default_purchase", "is_active", "created_at"]
+        read_only_fields = ["id", "company", "created_at"]
+        extra_kwargs = {k: {"required": False} for k in ("purchase_allowed", "sales_allowed", "default_sales", "default_purchase", "is_active")}
 
 
 def _children(obj, name: str):

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { errorText } from "../lib/errors";
@@ -241,7 +242,7 @@ function RunDetail({ r, reload }: { r: Run; reload: () => Promise<void> }) {
         <thead><tr><th>Employee</th><th>Gross</th><th>Deductions</th><th>Tax</th><th>Net pay</th><th>Employer cost</th></tr></thead>
         <tbody>
           {r.payslips.map((s) => (
-            <Fragment key={s.id}><tr><td>{s.employee_code} {s.employee_name}</td><td>{money(s.gross)}</td><td>{money(s.deductions)}</td><td>{money(s.tax)}</td><td>{money(s.net)}</td><td>{money(s.employer_cost)}</td></tr>
+            <Fragment key={s.id}><tr><td>{s.employee_code} {s.employee_name} <Link to={`/pay-runs/${r.id}/payslips/${s.id}/print`} aria-label={`Print payslip for ${s.employee_name}`}>Payslip</Link></td><td>{money(s.gross)}</td><td>{money(s.deductions)}</td><td>{money(s.tax)}</td><td>{money(s.net)}</td><td>{money(s.employer_cost)}</td></tr>
               <tr><td colSpan={6} className="muted">{s.lines.map((l) => `${l.name} ${money(l.amount)}`).join(" · ")}</td></tr></Fragment>))}
           <tr><th>Total</th><th>{money(r.total_gross)}</th><th>{money(r.total_deductions)}</th><th>{money(r.total_tax)}</th><th>{money(r.total_net)}</th><th>{money(r.total_employer)}</th></tr>
         </tbody>

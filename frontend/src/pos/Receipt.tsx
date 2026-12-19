@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { money } from "../lib/format";
 import { parse } from "./decimal";
-import type { QueuedSale } from "./queue";
+import { saveSale, type QueuedSale } from "./queue";
+import { logReprint } from "./events";
 import { loadReceipt, type ReceiptData } from "./receipt";
 
 /** Receipt view with a Print button. Printing shows only this block, sized for an 80 mm roll (see styles.css). */
-export default function Receipt({ sale, onClose }: { sale: QueuedSale; onClose: () => void }) {
+export default function Receipt({ sale, cashier, onClose }: { sale: QueuedSale; cashier?: number; onClose: () => void }) {
+  const [prints, setPrints] = useState(sale.prints ?? 0);
   const [r, setR] = useState<ReceiptData | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => { loadReceipt(sale).then(setR).catch((e) => setErr(e instanceof Error ? e.message : "Could not build the receipt.")); }, [sale]);
@@ -14,12 +16,20 @@ export default function Receipt({ sale, onClose }: { sale: QueuedSale; onClose: 
   return (
     <div>
       <div className="receipt-actions card" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        <button onClick={() => window.print()}>Print receipt</button><button className="secondary" onClick={onClose}>Close</button>
+        <button onClick={() => void (async () => {
+          // The first print is the original. Every print after it is a copy: it is marked COPY and logged, so a reprint can never pass for a second sale.
+          const n = prints + 1;
+          setPrints(n);
+          await saveSale({ ...sale, prints: n });
+          if (n > 1 && cashier !== undefined && r) await logReprint(cashier, r.reference);
+          setTimeout(() => window.print(), 0);
+        })()}>{prints > 0 ? "Print a copy" : "Print receipt"}</button><button className="secondary" onClick={onClose}>Close</button>
       </div>
       <article className="receipt-print" aria-label="Receipt">
         <h2 style={{ textAlign: "center", margin: 0 }}>{r.company || "Receipt"}</h2>
         {r.branch && <p style={{ textAlign: "center", margin: 0 }}>{r.branch}</p>}
         {r.header && <p style={{ textAlign: "center", whiteSpace: "pre-line" }}>{r.header}</p>}
+        {prints > 1 && <p className="receipt-note" style={{ textAlign: "center", fontWeight: 700 }}>COPY {prints - 1}: NOT A NEW SALE</p>}
         <p>Receipt {r.reference}<br />{new Date(r.soldAt).toLocaleString()}{r.cashier && <><br />Served by {r.cashier}</>}</p>
         {r.provisional && <p className="receipt-note">PROVISIONAL RECEIPT. The official number is issued when this till next connects to the office.</p>}
         <table><tbody>

@@ -34,7 +34,7 @@ describe("till service worker", () => {
     const asked: string[] = [];
     const sw = boot(async (u) => { asked.push(u); return u === "/till" ? ok(html) : ok("x"); });
     await sw.run("install");
-    expect([...sw.stores.get("till-shell-v1")!.keys()].sort()).toEqual(["/assets/index-1.css", "/assets/index-1.js", "/till"]);
+    expect([...sw.stores.get("till-shell-v2")!.keys()].sort()).toEqual(["/assets/index-1.css", "/assets/index-1.js", "/till"]);
     expect(asked).not.toContain("/manifest.webmanifest"); // only /assets/ files
   });
 
@@ -83,6 +83,25 @@ describe("till service worker", () => {
     sw.stores.set("till-shell-v0", new Map());
     await sw.run("install");
     await sw.run("activate");
-    expect([...sw.stores.keys()]).toEqual(["till-shell-v1"]);
+    expect([...sw.stores.keys()]).toEqual(["till-shell-v2"]);
+  });
+});
+
+describe("till service worker update", () => {
+  it("does not take over by itself; it waits for the person's message", async () => {
+    const taken: string[] = [];
+    const handlers: Record<string, (e: unknown) => void> = {};
+    const g = globalThis as unknown as Record<string, unknown>;
+    const old = g.self;
+    g.self = { location: { origin: "https://till.test" }, addEventListener: (t: string, h: (e: unknown) => void) => { handlers[t] = h; }, skipWaiting: async () => { taken.push("skip"); }, clients: { claim: async () => {} } };
+    try {
+      new Function("caches", "fetch", SRC)({ open: async () => ({ put: async () => {}, add: async () => {} }), keys: async () => [], delete: async () => true }, async () => new Response("<html></html>"));
+      let waited: Promise<unknown> = Promise.resolve();
+      handlers.install({ waitUntil: (p: Promise<unknown>) => { waited = p; } });
+      await waited;
+      expect(taken).toEqual([]);
+      handlers.message({ data: "SKIP_WAITING" });
+      expect(taken).toEqual(["skip"]);
+    } finally { g.self = old; }
   });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import UpdatePrompt from "./UpdatePrompt";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import Breadcrumb from "./Breadcrumb";
 import { api } from "../lib/api";
@@ -100,12 +101,32 @@ export default function Layout() {
     try { localStorage.setItem("aso.sidebar", c ? "open" : "collapsed"); } catch { /* ignore */ }
     return !c;
   });
+  const { pathname } = useLocation();
+  const [navOpen, setNavOpen] = useState(false);
+  const [narrow, setNarrow] = useState(() => typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1024px)").matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(max-width: 1024px)");
+    const on = () => { setNarrow(mq.matches); if (!mq.matches) setNavOpen(false); };
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  useEffect(() => { setNavOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setNavOpen(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [navOpen]);
+  const hideNav = narrow && !navOpen;
   return (
-    <div className={`shell${collapsed ? " is-collapsed" : ""}`}>
-      <Sidebar collapsed={collapsed} />
+    <div className={`shell${collapsed ? " is-collapsed" : ""}${navOpen ? " nav-open" : ""}`}>
+      <div inert={hideNav} style={{ display: "contents" }}><Sidebar collapsed={collapsed} /></div>
+      <div className="scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />
       <div className="main">
         <header className="topbar">
-          <button className="secondary" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}>☰</button>
+          <button className="secondary menu-btn" onClick={() => setNavOpen((o) => !o)} aria-label={navOpen ? "Close menu" : "Open menu"} aria-expanded={navOpen}>☰ Menu</button>
+          <button className="secondary collapse-btn" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}>☰</button>
           <ScopeSelector />
           <input type="search" disabled aria-label="Global search (not yet available)" placeholder="Search — coming in a later phase" title="Global search is a placeholder; it is not wired up yet." style={{ minWidth: 220 }} />
           <span className="spacer" />
@@ -118,6 +139,7 @@ export default function Layout() {
         </header>
         <ScreenTabs />
         <main className="content"><Breadcrumb /><Outlet /></main>
+        <UpdatePrompt />
       </div>
     </div>
   );

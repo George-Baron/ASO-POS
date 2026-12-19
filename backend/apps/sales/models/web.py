@@ -24,6 +24,8 @@ class StoreSettings(ScopedModel, TimeStamped):
     company = models.OneToOneField("core.Company", on_delete=models.PROTECT, related_name="+")
     enabled = models.BooleanField(default=False)
     terminal = models.ForeignKey("sales.Terminal", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    # Delivery fees are income too: where they are booked. Without it the shop refuses a delivery order (fail closed).
+    delivery_income = models.ForeignKey("accounting.Account", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     # Web sales are posted in this user's name, so this user must hold the sales-manager permissions at the web terminal's branch.
     service_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
@@ -47,7 +49,9 @@ class WebOrder(ScopedModel, TimeStamped):
     delivery_address = models.CharField(max_length=500)
     subtotal = models.DecimalField(max_digits=20, decimal_places=4)
     tax_total = models.DecimalField(max_digits=20, decimal_places=4)
-    total = models.DecimalField(max_digits=20, decimal_places=4)
+    total = models.DecimalField(max_digits=20, decimal_places=4)  # goods + tax + delivery fee
+    delivery_zone = models.ForeignKey("sales.DeliveryZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    delivery_fee = models.DecimalField(max_digits=20, decimal_places=4, default=0)
     paid_at = models.DateTimeField(null=True, blank=True)
     sale = models.OneToOneField("sales.Sale", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     posting_error = models.CharField(max_length=500, blank=True)  # paid but not posted yet: why

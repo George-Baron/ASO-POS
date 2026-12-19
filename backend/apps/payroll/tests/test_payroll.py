@@ -216,3 +216,21 @@ def test_a_change_to_pay_after_posting_does_not_change_the_posted_payslip(boss, 
     post_all(boss, second, run)
     employees.update_employee(actor=boss, employee=staff, monthly_basic="1")
     assert slip(run).basic == D(100000)
+
+
+def test_an_old_pay_run_reproduces_exactly_after_the_rules_and_the_pay_change(company, boss, second, run, staff, reviewed, coa):
+    """Step 9 exit test: change the employee's pay and write new rules; the old run still works out to the same figures, line for line."""
+    before = slip(run)
+    figs = (before.basic, before.gross, before.deductions, before.tax, before.net, before.employer_cost)
+    lines = list(PayslipLine.objects.unscoped().filter(payslip=before).values_list("code", "amount"))
+    employees.update_employee(actor=boss, employee=staff, monthly_basic="250000")
+    v2 = rules.copy_rule_set(actor=boss, rule_set=reviewed, name="TEST-ONLY v2", valid_from=date(2027, 1, 1))
+    rules.update_rule_set(actor=boss, rule_set=v2, components=[rules.CompIn("HOUSING", "Housing", "earning", "percent_of_basic", rate="35", taxable=True, expense_account_id=coa["5200"].pk)],
+                          bands=[rules.BandIn("0", None, "5")])
+    assert runs.reproduce_run(run) == []
+    after = slip(run)
+    assert (after.basic, after.gross, after.deductions, after.tax, after.net, after.employer_cost) == figs
+    assert list(PayslipLine.objects.unscoped().filter(payslip=after).values_list("code", "amount")) == lines
+    # and the check is real: tamper with a stored figure and it is caught
+    Payslip.objects.unscoped().filter(pk=after.pk).update(tax=after.tax + 1)
+    assert runs.reproduce_run(run) != []

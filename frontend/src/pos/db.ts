@@ -1,13 +1,13 @@
 /** A small promise wrapper over IndexedDB. Stores: meta (key/value), variants, roster, queue, shifts. */
 const NAME = "aso-pos";
-const STORES = ["meta", "variants", "roster", "queue", "shifts", "customers"] as const;
+const STORES = ["meta", "variants", "roster", "queue", "shifts", "customers", "tillevents", "held"] as const;
 export type StoreName = (typeof STORES)[number];
 
 let opened: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
   opened ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(NAME, 3);
+    const req = indexedDB.open(NAME, 4);
     req.onupgradeneeded = (ev) => {
       const db = req.result;
       if (ev.oldVersion < 1) {
@@ -19,6 +19,7 @@ function open(): Promise<IDBDatabase> {
       }
       if (ev.oldVersion < 2) db.createObjectStore("shifts", { keyPath: "id" });
       if (ev.oldVersion < 3) db.createObjectStore("customers", { keyPath: "id" });
+      if (ev.oldVersion < 4) { db.createObjectStore("tillevents", { keyPath: "id" }); db.createObjectStore("held", { keyPath: "id" }); }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);

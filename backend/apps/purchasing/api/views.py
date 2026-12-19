@@ -112,7 +112,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, ScopedViewS
             raise ValidationFailure("Unknown supplier.", code="unknown_supplier")
         o = order_svc.create_order(actor=request.user, company=company, branch=branch, supplier=sup, order_date=d["order_date"],
                                    expected_date=d["expected_date"], memo=d["memo"],
-                                   lines=[order_svc.OrderLineIn(x["variant"], x["quantity"], x["unit_cost"]) for x in d["lines"]])
+                                   lines=[order_svc.OrderLineIn(x["variant"], x["quantity"], x["unit_cost"], x.get("packaging")) for x in d["lines"]])
         return self._out(o, status.HTTP_201_CREATED)
 
     @extend_schema(request=None, responses={200: s.OrderSerializer})
@@ -178,7 +178,7 @@ class ReceiptViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, ScopedVie
         gr = receipt_svc.receive_goods(
             actor=request.user, company=company, branch=branch, supplier=sup, purchase_order=po, location=loc, client_key=d["client_key"],
             received_at=d["received_at"], supplier_ref=d["supplier_ref"], memo=d["memo"],
-            lines=[receipt_svc.ReceiptLineIn(x["variant"], x["quantity"], x["unit_cost"], x["batch_number"], x["expiry_on"]) for x in d["lines"]])
+            lines=[receipt_svc.ReceiptLineIn(x["variant"], x["quantity"], x["unit_cost"], x["batch_number"], x["expiry_on"], x.get("packaging")) for x in d["lines"]])
         return Response(s.ReceiptSerializer(self.get_queryset().get(pk=gr.pk)).data,
                         status=status.HTTP_200_OK if before else status.HTTP_201_CREATED)
 

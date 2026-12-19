@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { errorText } from "../lib/errors";
 import { label, money, trimDecimal } from "../lib/format";
+import { Link } from "react-router-dom";
 import { useList } from "../components/useList";
 
 const uuid = () => crypto.randomUUID();
@@ -118,12 +119,12 @@ export function CustomerInvoicesPage() {
       {receiving && <ReceiveForm inv={receiving} onDone={refresh} onCancel={() => setView("")} />}
       {can("sales.invoice.create") && view === "" && <p><button onClick={() => setView("new")}>New invoice</button></p>}
       <table>
-        <thead><tr><th>Reference</th><th>Customer</th><th>Order</th><th>Due</th><th>Total</th><th>Owing</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Reference</th><th>Customer</th><th>Order</th><th>Due</th><th>Total</th><th>Owing</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {rows.map((i) => { const [t, cls] = STATUS[i.status] ?? [label(i.status), ""]; return (
             <tr key={i.id}><td>{i.reference}</td><td>{i.customer_name}</td><td>{i.order_reference}</td><td>{i.due_date}</td><td>{money(i.total)}</td><td>{money(i.outstanding)}</td>
               <td><span className={`badge ${cls}`}>{t}</span></td>
-              <td>{can("sales.receipt.create") && Number(i.outstanding) > 0 && <button className="secondary" aria-label={`Receive ${i.reference}`} onClick={() => setView(i.id)}>Receive</button>}{" "}
+              <td><Link to={`/customer-invoices/${i.id}/print`} aria-label={`Print ${i.reference}`}>Print</Link>{" "}{can("sales.receipt.create") && Number(i.outstanding) > 0 && <button className="secondary" aria-label={`Receive ${i.reference}`} onClick={() => setView(i.id)}>Receive</button>}{" "}
                 {can("sales.invoice.reverse") && !i.reversed && <button className="secondary" aria-label={`Reverse ${i.reference}`} onClick={() => void reverse(i)}>Reverse</button>}</td></tr>); })}
           {!loading && rows.length === 0 && !error && <tr><td colSpan={8} className="muted">No customer invoices yet. Take a customer order first, then invoice it.</td></tr>}
         </tbody>

@@ -23,6 +23,7 @@ _CONSTRAINT_ERRORS = {
     "uniq_barcode_per_company": ("duplicate_barcode", "That barcode is already assigned."),
     "uniq_batch_per_variant": ("duplicate_batch", "That batch number already exists for this variant."),
     "uniq_unit_code_per_company": ("duplicate_code", "A unit with that code already exists."),
+    "uniq_packaging_code_per_company": ("duplicate_packaging_code", "A pack with that code already exists."),
     "uniq_category_code_per_company": ("duplicate_code", "A category with that code already exists."),
     "uniq_brand_name_per_company": ("duplicate_name", "A brand with that name already exists."),
 }
@@ -62,12 +63,12 @@ def _decimal(value, label: str) -> Decimal:
 
 
 # --- structure: units, categories, brands -----------------------------------------------------------------
-def create_unit(*, actor, company: Company, code: str, name: str) -> Unit:
+def create_unit(*, actor, company: Company, code: str, name: str, allows_fraction: bool = True) -> Unit:
     rbac.require_perm(actor, STRUCTURE_MANAGE, company.pk)
     if not normalise_code(code):
         raise ValidationFailure("A unit code is required.", code="code_required")
     with _unique():
-        unit = Unit.objects.unscoped().create(company=company, code=code, name=name)
+        unit = Unit.objects.unscoped().create(company=company, code=code, name=name, allows_fraction=allows_fraction)
         _created(unit, actor)
     return unit
 
@@ -268,7 +269,7 @@ def _edit(obj, fields: dict, allowed: set[str], actor, perm: str) -> None:
 
 
 def update_unit(*, actor, unit: Unit, **fields) -> Unit:
-    _edit(unit, fields, {"code", "name", "is_active"}, actor, STRUCTURE_MANAGE)
+    _edit(unit, fields, {"code", "name", "is_active", "allows_fraction"}, actor, STRUCTURE_MANAGE)
     return unit
 
 

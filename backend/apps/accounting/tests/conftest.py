@@ -62,3 +62,24 @@ def dr(acct, amount, **kw):
 
 def cr(acct, amount, **kw):
     return JLine(account_id=acct.pk, debit=D(0), credit=D(amount), **kw)
+
+
+@pytest.fixture
+def approver(make_user, roles, grant, company):
+    return grant(make_user("approver@x.com"), roles["approver1"], company).user
+
+
+@pytest.fixture
+def reopen_ok(boss, approver, company, roles):
+    """Approved reopen request for a period: a request, a policy, and a different person approving it."""
+    from apps.core.models import ApprovalRequest
+    from apps.core.services import approvals
+    approvals.save_policy(actor=boss, policy=None, data={"company": company, "doc_type": "period_reopen", "name": "reopen"},
+                          steps=[{"order": 1, "name": "Finance", "approver_role": roles["approver1"]}])
+
+    def go(period, reason="correction"):
+        r = periods.request_reopen(actor=boss, period=period, reason=reason)
+        req = ApprovalRequest.objects.unscoped().get(doc_type="period_reopen", doc_id=str(r.pk))
+        approvals.decide(actor=approver, request_id=req.pk, decision="approve")
+        return r
+    return go

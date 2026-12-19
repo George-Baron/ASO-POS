@@ -24,6 +24,7 @@ from apps.accounting.services.posting import JLine, post_entry, reverse_entry
 from apps.core.exceptions import Conflict, ValidationFailure
 from apps.core.models import Branch, Company, StockLocation
 from apps.core.services import audit, numbering, rbac
+from apps.core.services.status_triggers import status_change
 from apps.inventory.models import StockMoveLine
 from apps.inventory.services import ledger
 from apps.manufacturing.models import (
@@ -123,7 +124,8 @@ def release_order(*, actor, order: ProductionOrder) -> ProductionOrder:
         if order.status != "draft":
             raise Conflict("Only a draft order can be released.", code="not_draft")
         order.status = "released"
-        order.save(update_fields=["status", "updated_at"])
+        with status_change(actor, 'released'):
+            order.save(update_fields=["status", "updated_at"])
         audit.record(action="manufacturing.order.released", actor=actor, obj=order)
     return order
 
@@ -190,7 +192,8 @@ def issue_materials(*, actor, order: ProductionOrder, client_key: str, lines: li
                 c.save(update_fields=["issued_quantity"])
             order.materials_cost += total
             order.status = "in_progress"
-            order.save(update_fields=["materials_cost", "status", "updated_at"])
+            with status_change(actor, 'materials issued or returned'):
+                order.save(update_fields=["materials_cost", "status", "updated_at"])
             audit.record(action="manufacturing.order.issued", actor=actor, obj=order, after={"cost": str(total), "lines": len(clean)})
     except IntegrityError:
         if (ex := ProductionIssue.objects.unscoped().filter(order=order, client_key=key).first()) is not None:
@@ -233,7 +236,8 @@ def reverse_issue(*, actor, issue: ProductionIssue, reason: str) -> ProductionIs
         order.materials_cost -= issue.cost
         if not active_issues(order) and order.status == "in_progress":
             order.status = "released"
-        order.save(update_fields=["materials_cost", "status", "updated_at"])
+        with status_change(actor, 'materials issued or returned'):
+            order.save(update_fields=["materials_cost", "status", "updated_at"])
         audit.record(action="manufacturing.order.issue_reversed", actor=actor, obj=order, extra={"reason": reason})
     return rev
 

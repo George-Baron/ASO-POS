@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { errorText } from "../lib/errors";
@@ -8,7 +9,7 @@ import { useList } from "../components/useList";
 interface Bin { location: string; quantity: string }
 interface PLine { line_no: number; variant: number; sku: string; name: string; quantity: string; picked: string | null; short_reason: string; bins: Bin[] }
 interface Pick { id: number; reference: string; status: string; order_reference: string; order_kind: string; customer_name: string; delivery_address: string; packages: number | null; pack_note: string; carrier: string; waybill: string; closing_note: string; lines: PLine[] }
-const BADGE: Record<string, string> = { open: "pending", picked: "pending", packed: "pending", dispatched: "approved", cancelled: "cancelled" };
+const BADGE: Record<string, string> = { open: "pending", picked: "pending", packed: "pending", dispatched: "approved", delivered: "approved", cancelled: "cancelled" };
 function FragmentRow({ children }: { children: React.ReactNode }) { return <>{children}</>; }
 
 function Detail({ p, can, onChange }: { p: Pick; can: boolean; onChange: () => Promise<void> }) {
@@ -46,6 +47,7 @@ function Detail({ p, can, onChange }: { p: Pick; can: boolean; onChange: () => P
         <div><label htmlFor={`wb-${p.id}`}>Waybill / tracking</label><input id={`wb-${p.id}`} value={waybill} maxLength={100} onChange={(e) => setWaybill(e.target.value)} /></div>
         <p><button aria-label={`Dispatch ${p.reference}`} onClick={() => void call("dispatch", { carrier, waybill })}>Send out</button></p></div>}
       {can && ["open", "picked", "packed"].includes(p.status) && <p><button className="secondary" aria-label={`Cancel ${p.reference}`} onClick={cancel}>Cancel list</button></p>}
+      {["packed", "dispatched", "delivered"].includes(p.status) && <p><Link to={`/pick-lists/${p.id}/print`} aria-label={`Print delivery note ${p.reference}`}>Print delivery note</Link></p>}
       {p.packages !== null && <p className="muted">{p.packages} package(s){p.pack_note ? ` · ${p.pack_note}` : ""}</p>}
       {p.carrier && <p className="muted">Sent with {p.carrier}{p.waybill ? ` · ${p.waybill}` : ""}</p>}
       {p.closing_note && <p className="muted">Note: {p.closing_note}</p>}

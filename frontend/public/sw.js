@@ -8,7 +8,7 @@
  *  - everything else, above all /api/: never touched. Sales, sync and sign-in always go to the network, so no stale answer
  *    can ever be shown for them. The till keeps its own data in IndexedDB.
  * Raise VERSION to drop old caches on the next release. */
-const VERSION = "till-shell-v1";
+const VERSION = "till-shell-v2";
 const TILL = "/till";
 
 function assetsIn(html) {
@@ -25,9 +25,11 @@ self.addEventListener("install", (event) => {
     const html = await res.clone().text();
     await cache.put(TILL, res);
     await Promise.all(assetsIn(html).map((u) => cache.add(u)));
-    await self.skipWaiting();
+    // A new version waits until the person taps "Update" (message below), so a sale is never interrupted by a reload.
   })());
 });
+
+self.addEventListener("message", (event) => { if (event.data === "SKIP_WAITING") self.skipWaiting(); });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {

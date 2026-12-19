@@ -69,7 +69,7 @@ def test_missing_source_reference_is_refused(post, coa, period):
 
 
 # --- periods ---------------------------------------------------------------------------------------------------
-def test_no_period_or_a_closed_period_blocks_posting(post, coa, period, boss):
+def test_no_period_or_a_closed_period_blocks_posting(post, coa, period, boss, reopen_ok):
     with pytest.raises(ValidationFailure) as exc:
         post(sale(coa), entry_date=date(2027, 3, 1))
     assert exc.value.code == "no_period"
@@ -77,6 +77,7 @@ def test_no_period_or_a_closed_period_blocks_posting(post, coa, period, boss):
     with pytest.raises(Conflict) as exc:
         post(sale(coa))
     assert exc.value.code == "period_closed"
+    reopen_ok(period)
     periods.reopen_period(actor=boss, period=period, reason="correction")
     assert post(sale(coa)).pk
 

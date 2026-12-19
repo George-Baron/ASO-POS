@@ -25,7 +25,7 @@ class BomSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Bom
-        fields = ["id", "company", "code", "name", "output_variant", "output_sku", "output_quantity", "requires_quality_check", "is_active", "components"]
+        fields = ["id", "company", "code", "name", "output_variant", "output_sku", "output_quantity", "requires_quality_check", "is_active", "version", "components"]
         read_only_fields = fields
 
 

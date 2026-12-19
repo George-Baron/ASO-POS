@@ -10,6 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from django.db import transaction
 
 from apps.catalog.selectors import catalogue as catalog_sel
+from apps.catalog.selectors import packaging as pack_sel
 from apps.core.exceptions import Conflict, ValidationFailure
 from apps.core.models import Branch, Company
 from apps.core.services import audit, numbering, rbac, workflow
@@ -23,8 +24,21 @@ MAX_LINES = 500
 @dataclass(frozen=True)
 class OrderLineIn:
     variant_id: int
-    quantity: Decimal
-    unit_cost: Decimal
+    quantity: Decimal  # in packs when packaging_id is set, otherwise base units
+    unit_cost: Decimal  # per pack when packaging_id is set, otherwise per base unit
+    packaging_id: int | None = None
+    # filled in by _clean (callers leave these alone): what was typed, kept beside the base-unit figures
+    packaging_name: str = ""
+    factor: Decimal = Decimal(1)
+    pack_quantity: Decimal | None = None
+    pack_unit_cost: Decimal | None = None
+
+
+def to_base_line(company_id: int, variant_id: int, packaging_id: int | None, quantity: Decimal, unit_cost: Decimal, n: str = ""):
+    """(base quantity, cost per base unit, PackInfo). Cost per base unit = pack cost / factor, to 4 decimals."""
+    pack = pack_sel.get_pack(company_id, variant_id, packaging_id, usage="purchase")
+    base_q = pack_sel.to_base(quantity, pack.factor, allow_fraction=pack.allows_fraction)
+    return base_q, (unit_cost / pack.factor).quantize(FOUR, rounding=ROUND_HALF_UP), pack
 
 
 def _dec(value, label: str, code: str) -> Decimal:
@@ -59,7 +73,11 @@ def _clean(company: Company, lines: list[OrderLineIn]) -> list[OrderLineIn]:
             raise ValidationFailure(n + "services are not stocked and cannot be ordered here.", code="not_goods")
         if not r.is_active:
             raise ValidationFailure(n + "this product is inactive.", code="variant_inactive")
-        out.append(OrderLineIn(ln.variant_id, q, c))
+        if ln.packaging_id is None:
+            out.append(OrderLineIn(ln.variant_id, q, c))
+            continue
+        base_q, base_c, pack = to_base_line(company.pk, ln.variant_id, ln.packaging_id, q, c)
+        out.append(OrderLineIn(ln.variant_id, base_q, base_c, ln.packaging_id, pack.name, pack.factor, q, c))
     return out
 
 
@@ -71,14 +89,17 @@ def create_order(*, actor, company: Company, branch: Branch, supplier: Supplier,
     if not supplier.is_active:
         raise ValidationFailure("This supplier is inactive.", code="supplier_inactive")
     lines = _clean(company, lines)
-    total = sum((ln.quantity * ln.unit_cost for ln in lines), Decimal(0)).quantize(FOUR, rounding=ROUND_HALF_UP)
+    total = sum(((ln.pack_quantity * ln.pack_unit_cost) if ln.pack_quantity is not None else ln.quantity * ln.unit_cost for ln in lines),
+                Decimal(0)).quantize(FOUR, rounding=ROUND_HALF_UP)
     with transaction.atomic():
         po = PurchaseOrder.objects.unscoped().create(
             company=company, branch=branch, supplier=supplier, order_date=order_date, expected_date=expected_date,
             memo=(memo or "").strip()[:500], total_value=total, created_by=actor,
             reference=numbering.allocate(company=company, doc_type="purchase_order", branch=branch))
         PurchaseOrderLine.objects.unscoped().bulk_create([
-            PurchaseOrderLine(order=po, line_no=i, variant_id=ln.variant_id, quantity=ln.quantity, unit_cost=ln.unit_cost)
+            PurchaseOrderLine(order=po, line_no=i, variant_id=ln.variant_id, quantity=ln.quantity, unit_cost=ln.unit_cost,
+                              packaging_id=ln.packaging_id, packaging_name=ln.packaging_name, factor=ln.factor,
+                              pack_quantity=ln.pack_quantity, pack_unit_cost=ln.pack_unit_cost)
             for i, ln in enumerate(lines, 1)])
         audit.record(action="purchasing.order.created", actor=actor, obj=po,
                      after={"reference": po.reference, "supplier": supplier.code, "lines": len(lines), "total": str(total)})

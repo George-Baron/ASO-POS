@@ -11,12 +11,12 @@ const uuid = () => crypto.randomUUID();
 interface Branch { id: number; company: number; name: string }
 interface DLine { line_no: number; sku: string; name: string; quantity: string; unit_price: string; discount_percent: string; line_subtotal: string }
 interface Quote { id: number; reference: string; status: string; shown_status: string; valid_until: string; customer_name: string; customer_phone: string; total: string; tax_total: string; decline_reason: string; order: number | null; lines: DLine[] }
-interface SOrder { id: number; reference: string; status: string; order_date: string; promised_date: string | null; customer_name: string; customer_phone: string; total: string; closing_note: string; quotation_reference: string | null; lines: DLine[] }
+interface SOrder { id: number; reference: string; status: string; order_date: string; promised_date: string | null; customer_name: string; customer_phone: string; total: string; closing_note: string; quotation_reference: string | null; hold_reasons?: string; sales_rep?: number | null; lines: DLine[] }
 interface Draft { variant: VariantOption | null; qty: string; price: string; disc: string }
 const blank = (): Draft => ({ variant: null, qty: "", price: "", disc: "" });
 const BADGE: Record<string, [string, string]> = {
   draft: ["Draft", ""], sent: ["Sent", "pending"], accepted: ["Accepted", "approved"], declined: ["Declined", "cancelled"], ordered: ["Ordered", "approved"], expired: ["Expired", "cancelled"],
-  open: ["Open", "pending"], fulfilled: ["Fulfilled", "approved"], cancelled: ["Cancelled", "cancelled"] };
+  awaiting_approval: ["Waiting for approval", "pending"], open: ["Open", "pending"], fulfilled: ["Fulfilled", "approved"], cancelled: ["Cancelled", "cancelled"] };
 const tag = (s: string) => { const [t, c] = BADGE[s] ?? [label(s), ""]; return <span className={`badge ${c}`}>{t}</span>; };
 
 function DocForm({ kind, onDone, onCancel }: { kind: "quote" | "order"; onDone: () => Promise<void>; onCancel: () => void }) {
@@ -98,7 +98,7 @@ export function QuotationsPage() {
       {creating && <DocForm kind="quote" onDone={async () => { setCreating(false); await reload(); }} onCancel={() => setCreating(false)} />}
       {can("sales.quote.manage") && !creating && <p><button onClick={() => setCreating(true)}>New quotation</button></p>}
       <table>
-        <thead><tr><th>Reference</th><th>Customer</th><th>Valid until</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Reference</th><th>Customer</th><th>Valid until</th><th>Total</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {rows.map((q) => {
             const manage = can("sales.quote.manage");
@@ -143,7 +143,7 @@ export function SalesOrdersPage() {
       {creating && <DocForm kind="order" onDone={async () => { setCreating(false); await reload(); }} onCancel={() => setCreating(false)} />}
       {can("sales.order.manage") && !creating && <p><button onClick={() => setCreating(true)}>New order</button></p>}
       <table>
-        <thead><tr><th>Reference</th><th>Customer</th><th>Promised</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Reference</th><th>Customer</th><th>Promised</th><th>Total</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {rows.map((o) => (
             <FragmentRow key={o.id}>
@@ -152,7 +152,7 @@ export function SalesOrdersPage() {
                   <StartPicking kind="order" id={o.id} reference={o.reference} onDone={reload} />{" "}
                   <button aria-label={`Fulfil ${o.reference}`} onClick={() => void act(o, "fulfil", {})}>Fulfilled</button>{" "}
                   <button className="secondary" aria-label={`Cancel ${o.reference}`} onClick={() => cancel(o)}>Cancel</button></>}</td></tr>
-              {open === o.id && <tr><td colSpan={6}><Lines rows={o.lines} />{o.quotation_reference && <p className="muted">From quotation {o.quotation_reference}</p>}{o.closing_note && <p className="muted">Note: {o.closing_note}</p>}</td></tr>}
+              {open === o.id && <tr><td colSpan={6}><Lines rows={o.lines} />{o.status === "awaiting_approval" && <p role="status">Waiting for approval because of: {(o.hold_reasons || "").split(",").filter(Boolean).map((r) => r === "credit_limit" ? "the customer's credit limit" : r === "discount" ? "a discount above the allowed limit" : label(r)).join(" and ") || "policy"}. It cannot be invoiced or picked until a different person approves it in Approvals.</p>}{o.quotation_reference && <p className="muted">From quotation {o.quotation_reference}</p>}{o.closing_note && <p className="muted">Note: {o.closing_note}</p>}</td></tr>}
             </FragmentRow>))}
           {!loading && rows.length === 0 && !error && <tr><td colSpan={6} className="muted">No customer orders yet.</td></tr>}
         </tbody>

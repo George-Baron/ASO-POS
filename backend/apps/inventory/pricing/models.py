@@ -69,13 +69,17 @@ class PriceListItem(ScopedModel):
 
     price_list = models.ForeignKey(PriceList, on_delete=models.PROTECT, related_name="items")
     variant = models.ForeignKey("catalog.Variant", on_delete=models.PROTECT, related_name="+")
-    min_quantity = models.DecimalField(max_digits=20, decimal_places=4, default=1)  # quantity-break tier
+    min_quantity = models.DecimalField(max_digits=20, decimal_places=4, default=1)  # quantity-break tier (in packs when packaging is set)
+    packaging_id = models.BigIntegerField(null=True, blank=True)  # catalog.Packaging; null = the base unit (plain id: no cross-module FK)
     method = models.CharField(max_length=10, choices=METHODS)
     value = models.DecimalField(max_digits=20, decimal_places=4)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["price_list", "variant", "min_quantity"], name="uniq_pricelist_item_tier"),
+            models.UniqueConstraint(fields=["price_list", "variant", "min_quantity"], condition=models.Q(packaging_id__isnull=True),
+                                    name="uniq_pricelist_item_tier"),
+            models.UniqueConstraint(fields=["price_list", "variant", "packaging_id", "min_quantity"],
+                                    condition=models.Q(packaging_id__isnull=False), name="uniq_pricelist_item_pack_tier"),
             models.CheckConstraint(condition=models.Q(min_quantity__gt=0), name="priceitem_min_quantity_positive"),
             models.CheckConstraint(condition=models.Q(value__gte=0), name="priceitem_value_not_negative"),
         ]
@@ -91,6 +95,7 @@ class PriceHistory(AppendOnlyModel):
     price_list = models.ForeignKey(PriceList, on_delete=models.PROTECT, related_name="+")
     variant = models.ForeignKey("catalog.Variant", on_delete=models.PROTECT, related_name="+")
     min_quantity = models.DecimalField(max_digits=20, decimal_places=4)
+    packaging_id = models.BigIntegerField(null=True, blank=True)
     method = models.CharField(max_length=10)
     value = models.DecimalField(max_digits=20, decimal_places=4)
     price = models.DecimalField(max_digits=20, decimal_places=4, null=True)  # the price it produced, if computable then

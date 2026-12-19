@@ -117,6 +117,9 @@ def dashboard(user, company_id: int) -> dict:
     today = timezone.localdate()
     month_start = today.replace(day=1)
     out: dict = {"company": company_id, "as_of": today}
+    # Tiles with nothing behind them are marked, so the screen says "No data yet" instead of showing a zero that looks like a result.
+    out["has_data"] = dict(sales=Sale.objects.for_user(user).filter(company_id=company_id).exists(), stock=StockLayer.objects.for_user(user).filter(company_id=company_id).exists(),
+                           ledger=JournalLine.objects.for_user(user).filter(entry__company_id=company_id).exists())
     if rbac.has_company_perm(user, SALES_VIEW, company_id):
         t = sales_summary(user, company_id, today, today)["totals"]
         m = sales_summary(user, company_id, month_start, today)["totals"]

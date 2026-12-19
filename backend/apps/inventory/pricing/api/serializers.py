@@ -22,7 +22,7 @@ class ItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PriceListItem
-        fields = ["variant", "sku", "min_quantity", "method", "value"]
+        fields = ["variant", "sku", "packaging_id", "min_quantity", "method", "value"]
         read_only_fields = fields
 
 
@@ -31,6 +31,7 @@ class ItemInSerializer(serializers.Serializer):
     method = serializers.ChoiceField(choices=METHODS)
     value = serializers.DecimalField(max_digits=20, decimal_places=4)
     min_quantity = serializers.DecimalField(max_digits=20, decimal_places=4, required=False, default=1)
+    packaging_id = serializers.IntegerField(required=False, allow_null=True, default=None)
 
 
 class PriceListSerializer(serializers.ModelSerializer):
@@ -77,6 +78,6 @@ class HistorySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PriceHistory
-        fields = ["id", "price_list", "price_list_name", "variant", "sku", "min_quantity", "method", "value", "price", "cost",
+        fields = ["id", "price_list", "price_list_name", "variant", "sku", "packaging_id", "min_quantity", "method", "value", "price", "cost",
                   "below_cost", "actor", "recorded_at"]
         read_only_fields = fields

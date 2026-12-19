@@ -19,6 +19,7 @@ from apps.accounting.services.posting import JLine, post_entry, reverse_entry
 from apps.core.exceptions import Conflict, ValidationFailure
 from apps.core.models import Branch, Company
 from apps.core.services import audit, numbering, rbac
+from apps.core.services.status_triggers import status_change
 from apps.payroll.models import (
     Employee,
     EmployeeComponentAmount,
@@ -154,7 +155,8 @@ def calculate_run(*, actor, run: PayRun) -> PayRun:
         run.total_gross, run.total_deductions, run.total_tax, run.total_net, run.total_employer = (
             totals["gross"], totals["deductions"], totals["tax"], totals["net"], totals["employer_cost"])
         run.status = "calculated"
-        run.save()
+        with status_change(actor, 'calculated'):
+            run.save()
         audit.record(action="payroll.run.calculated", actor=actor, obj=run, after={"employees": len(staff), "net": str(run.total_net)})
     return run
 
@@ -170,7 +172,8 @@ def approve_run(*, actor, run: PayRun) -> PayRun:
         if run.rule_set.status != "reviewed":
             raise Conflict("This run uses payroll rules nobody has reviewed yet.", code="rules_unreviewed")
         run.status, run.approved_by = "approved", actor
-        run.save()
+        with status_change(actor, 'calculated'):
+            run.save()
         audit.record(action="payroll.run.approved", actor=actor, obj=run)
     return run
 
@@ -201,7 +204,8 @@ def post_run(*, actor, run: PayRun, entry_date: date | None = None) -> PayRun:
         post_entry(actor=actor, company=run.company, branch=run.branch, entry_date=entry_date or run.period_end, source_type="pay_run", source_id=str(run.pk), memo=run.reference,
                    lines=[JLine(a, debit=v, description=run.reference) for a, v in debit.items() if v] + [JLine(a, credit=v, description=run.reference) for a, v in credit.items() if v])
         run.status, run.posted_on = "posted", entry_date or run.period_end
-        run.save()
+        with status_change(actor, 'calculated'):
+            run.save()
         audit.record(action="payroll.run.posted", actor=actor, obj=run, after={"gross": str(run.total_gross), "net": str(run.total_net)})
     return run
 
@@ -217,7 +221,8 @@ def pay_run(*, actor, run: PayRun, from_account_id: int, entry_date: date | None
         post_entry(actor=actor, company=run.company, branch=run.branch, entry_date=entry_date or run.posted_on or run.period_end, source_type="pay_run_payment", source_id=str(run.pk),
                    memo=f"{run.reference} net pay", lines=[JLine(accts.net_pay_payable_id, debit=run.total_net, description=run.reference), JLine(bank.pk, credit=run.total_net, description=run.reference)])
         run.status, run.paid_account = "paid", bank
-        run.save()
+        with status_change(actor, 'calculated'):
+            run.save()
         audit.record(action="payroll.run.paid", actor=actor, obj=run, after={"net": str(run.total_net)})
     return run
 
@@ -236,7 +241,8 @@ def reverse_run(*, actor, run: PayRun, reason: str) -> PayRun:
             if e is not None:
                 reverse_entry(actor=actor, entry=e, reason=reason, entry_date=e.entry_date)
         run.status, run.reason = "reversed", reason
-        run.save()
+        with status_change(actor, 'calculated'):
+            run.save()
         audit.record(action="payroll.run.reversed", actor=actor, obj=run, extra={"reason": reason})
     return run
 
@@ -251,6 +257,29 @@ def cancel_run(*, actor, run: PayRun, reason: str) -> PayRun:
         if run.status not in ("draft", "calculated", "approved"):
             raise Conflict("A posted run is reversed, not cancelled.", code="not_cancellable")
         run.status, run.reason = "cancelled", reason
-        run.save()
+        with status_change(actor, 'calculated'):
+            run.save()
         audit.record(action="payroll.run.cancelled", actor=actor, obj=run, extra={"reason": reason})
     return run
+
+
+def reproduce_run(run: PayRun) -> list[dict]:
+    """Work every payslip of a run out again from what the run kept: its own rule set (reviewed rule sets never change), each payslip's stored basic pay and the
+    fixed amounts on its lines. Returns the payslips that do not come out the same (an empty list means the run reproduces exactly), whatever has changed since."""
+    from types import SimpleNamespace
+
+    rs = run.rule_set
+    comps = list(PayComponent.objects.unscoped().filter(rule_set=rs).order_by("pk"))
+    bands = list(TaxBand.objects.unscoped().filter(rule_set=rs).order_by("lower"))
+    fixed = {c.code for c in comps if c.calc == "fixed"}
+    drift = []
+    for p in Payslip.objects.unscoped().filter(run=run).select_related("employee"):
+        stored = list(PayslipLine.objects.unscoped().filter(payslip=p).order_by("pk").values_list("code", "kind", "amount"))
+        over = {code: amt for code, kind, amt in stored if code in fixed}
+        stand_in = SimpleNamespace(monthly_basic=p.basic, code=p.employee.code)
+        figs, lines = _slip(run, rs, comps, bands, stand_in, over)
+        redone = [(ln["code"], ln["kind"], ln["amount"]) for ln in lines]
+        same = all(getattr(p, k) == v for k, v in figs.items()) and redone == stored
+        if not same:
+            drift.append({"payslip": p.pk, "employee": p.employee.code})
+    return drift

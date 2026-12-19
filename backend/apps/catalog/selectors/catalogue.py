@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from apps.catalog.models import Barcode, Batch, Variant, normalise_code
+from apps.catalog.selectors.packaging import PackInfo, info_of
 
 
 @dataclass
@@ -14,6 +15,7 @@ class ScanHit:
     variant: Variant
     pack_quantity: Decimal
     matched_on: str  # "barcode" or "sku"
+    packaging: PackInfo | None = None  # set when the code is a pack's barcode
 
 
 def resolve_scan(user, company_id: int, code: str) -> ScanHit | None:
@@ -22,9 +24,10 @@ def resolve_scan(user, company_id: int, code: str) -> ScanHit | None:
     code = normalise_code(code)
     if not code:
         return None
-    bc = Barcode.objects.for_user(user).filter(company_id=company_id, code=code).select_related("variant__product").first()
+    bc = Barcode.objects.for_user(user).filter(company_id=company_id, code=code).select_related("variant__product__unit", "packaging__barcode", "packaging__variant__product__unit").first()
     if bc is not None:
-        return ScanHit(variant=bc.variant, pack_quantity=bc.pack_quantity, matched_on="barcode")
+        pk = getattr(bc, "packaging", None)
+        return ScanHit(variant=bc.variant, pack_quantity=bc.pack_quantity, matched_on="barcode", packaging=info_of(pk) if pk is not None else None)
     v = Variant.objects.for_user(user).filter(company_id=company_id, sku=code.upper()).select_related("product").first()
     return ScanHit(variant=v, pack_quantity=Decimal(1), matched_on="sku") if v else None
 
@@ -63,3 +66,40 @@ def batch_variant_ids(batch_ids) -> dict[int, int]:
 
 def variant_skus(variant_ids) -> dict[int, str]:
     return dict(Variant.objects.unscoped().filter(pk__in=set(variant_ids)).values_list("pk", "sku"))
+
+
+@dataclass(frozen=True)
+class BatchFact:
+    id: int
+    variant_id: int
+    company_id: int
+    batch_number: str
+    expiry_on: date | None
+
+
+def batch_facts(batch_ids) -> dict[int, BatchFact]:
+    """Plain facts about batches for other modules (the stock ledger, holds, allocation). Internal: no per-user scoping."""
+    return {b.pk: BatchFact(b.pk, b.variant_id, b.company_id, b.batch_number, b.expiry_on) for b in Batch.objects.unscoped().filter(pk__in=set(batch_ids))}
+
+
+@dataclass(frozen=True)
+class VariantCard:
+    id: int
+    sku: str
+    name: str
+    unit: str
+    packagings: list[dict]
+
+
+def variant_cards(variant_ids) -> dict[int, VariantCard]:
+    out = {}
+    for v in Variant.objects.unscoped().filter(pk__in=set(variant_ids)).select_related("product__unit"):
+        packs = [{"id": p.pk, "name": p.name, "factor": f"{p.factor:f}"} for p in v.packagings.unscoped().filter(is_active=True)]
+        out[v.pk] = VariantCard(v.pk, v.sku, v.product.name, v.product.unit.code if v.product.unit_id else "", packs)
+    return out
+
+
+def search_variant_ids(user, company_id: int, text: str, limit: int = 10) -> list[int]:
+    from django.db.models import Q
+    qs = Variant.objects.for_user(user).filter(company_id=company_id).filter(Q(product__name__icontains=text) | Q(sku__icontains=text))
+    return list(qs.values_list("pk", flat=True)[:max(1, min(limit, 25))])

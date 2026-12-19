@@ -7,6 +7,7 @@ from datetime import date
 from django.db.models import Prefetch
 
 from apps.catalog.models import Barcode, Variant
+from apps.catalog.selectors import packaging as pack_sel
 from apps.core.exceptions import ValidationFailure
 from apps.inventory.pricing.lookup import resolve_price
 
@@ -22,6 +23,7 @@ def catalogue_page(*, company_id: int, branch_id: int, after: int = 0, limit: in
     more = len(rows) > limit
     rows = rows[:limit]
     today = date.today()
+    packs = pack_sel.packs_for_variants({v.pk for v in rows}, usage="sales")
     out = []
     for v in rows:
         price = price_list_id = None
@@ -31,7 +33,18 @@ def catalogue_page(*, company_id: int, branch_id: int, after: int = 0, limit: in
         except ValidationFailure as e:
             if e.code != "no_price":
                 raise
-        out.append({"id": v.pk, "sku": v.sku, "name": v.name, "product_name": v.product.name, "unit": v.product.unit.code,
+        pack_rows = []
+        for pk in packs.get(v.pk, []):
+            pp = None
+            try:
+                pr = resolve_price(company_id, v.pk, branch_id=branch_id, quantity=1, on_date=today, packaging_id=pk.packaging_id)
+                pp = str(pr.unit_price)
+            except ValidationFailure as e:
+                if e.code != "no_price":
+                    raise
+            pack_rows.append({"id": pk.packaging_id, "name": pk.name, "code": pk.code, "factor": str(pk.factor), "barcode": pk.barcode,
+                              "default": pk.default_sales, "price": pp})
+        out.append({"id": v.pk, "allows_fraction": v.product.unit.allows_fraction, "packs": pack_rows, "sku": v.sku, "name": v.name, "product_name": v.product.name, "unit": v.product.unit.code,
                     "kind": v.product.kind, "vat_class": v.product.vat_class, "track_batches": v.product.track_batches, "track_expiry": v.product.track_expiry,
                     "is_active": v.is_active and v.product.is_active, "barcodes": sorted(b.code for b in v.barcodes.all()),
                     "price": price, "price_list_id": price_list_id})

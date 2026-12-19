@@ -80,7 +80,7 @@ class PriceListViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, ScopedV
 
     @staticmethod
     def _items(rows):
-        return [svc.ItemIn(r["variant"], r["method"], r["value"], r["min_quantity"]) for r in rows]
+        return [svc.ItemIn(r["variant"], r["method"], r["value"], r["min_quantity"], r.get("packaging_id")) for r in rows]
 
     @extend_schema(request=s.PriceListCreateSerializer, responses={201: s.PriceListSerializer})
     def create(self, request, *args, **kwargs):
@@ -177,7 +177,8 @@ class ResolveView(_PricingAPIView):
     @extend_schema(parameters=[OpenApiParameter("company", OpenApiTypes.INT, required=True),
                                OpenApiParameter("variant", OpenApiTypes.INT, required=True),
                                OpenApiParameter("branch", OpenApiTypes.INT), OpenApiParameter("quantity", OpenApiTypes.STR),
-                               OpenApiParameter("level", OpenApiTypes.STR), OpenApiParameter("date", OpenApiTypes.DATE)],
+                               OpenApiParameter("level", OpenApiTypes.STR), OpenApiParameter("date", OpenApiTypes.DATE),
+                               OpenApiParameter("packaging", OpenApiTypes.INT)],
                    responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         p = request.query_params
@@ -185,12 +186,13 @@ class ResolveView(_PricingAPIView):
             company_id, variant_id = int(p["company"]), int(p["variant"])
             branch_id = int(p["branch"]) if p.get("branch") else None
             on_date = date.fromisoformat(p["date"]) if p.get("date") else None
+            packaging_id = int(p["packaging"]) if p.get("packaging") else None
         except (KeyError, ValueError):
             raise ValidationFailure("company and variant are required; branch must be a number and date YYYY-MM-DD.",
                                     code="bad_request") from None
         rbac.require_perm(request.user, "inventory.pricing.view", company_id, branch_id)
         r = sel.resolve_price(company_id, variant_id, branch_id=branch_id, quantity=p.get("quantity", "1"),
-                              level_code=p.get("level") or None, on_date=on_date)
+                              level_code=p.get("level") or None, on_date=on_date, packaging_id=packaging_id)
         return Response({k: (str(v) if not isinstance(v, (list, int, bool, str, type(None))) else v) for k, v in asdict(r).items()})
 
 

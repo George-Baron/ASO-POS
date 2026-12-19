@@ -67,7 +67,7 @@ class CompanySerializer(UniquenessMixin, serializers.ModelSerializer):
     class Meta:
         model = Company
         fields = ["id", "organisation", "code", "name", "base_currency", "fiscal_year_start_month",
-                  "auto_approve_doc_types", "is_active", "created_at"]
+                  "auto_approve_doc_types", "approval_escalation_hours", "is_active", "created_at"]
         read_only_fields = ["id", "created_at"]
 
 
@@ -76,8 +76,8 @@ class BranchSerializer(UniquenessMixin, serializers.ModelSerializer):
 
     class Meta:
         model = Branch
-        fields = ["id", "company", "code", "name", "is_active", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        fields = ["id", "company", "code", "name", "is_active", "closed_at", "closed_reason", "created_at"]
+        read_only_fields = ["id", "created_at", "is_active", "closed_at", "closed_reason"]  # open/close only through the close and reopen actions
 
 
 class WarehouseSerializer(UniquenessMixin, serializers.ModelSerializer):
@@ -136,7 +136,7 @@ class RoleAssignmentSerializer(UniquenessMixin, serializers.ModelSerializer):
 
     class Meta:
         model = RoleAssignment
-        fields = ["id", "user", "role", "company", "branch", "created_at"]
+        fields = ["id", "user", "role", "company", "branch", "expires_at", "reason", "created_at"]
         read_only_fields = ["id", "created_at"]
         validators: list = []  # uniqueness is enforced by the service with a clear message
 

@@ -83,7 +83,7 @@ export function TransfersPage() {
       {creating && manage && <NewTransfer onCancel={() => setCreating(false)} onDone={async () => { setCreating(false); await reload(); }} />}
       {manage && !creating && <p><button onClick={() => setCreating(true)}>New transfer</button></p>}
       <table>
-        <thead><tr><th>Reference</th><th>Reason</th><th>Date</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Reference</th><th>Reason</th><th>Date</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {rows.map((t) => (
             <FragmentRow key={t.id}>

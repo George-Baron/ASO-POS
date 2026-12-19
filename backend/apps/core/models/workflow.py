@@ -29,6 +29,11 @@ class WorkflowBypass(DomainError):
     code = "workflow_bypass"
 
 
+class DocumentLocked(DomainError):
+    status_code = 409
+    code = "document_locked"
+
+
 class WorkflowQuerySet(ScopedQuerySet):
     def update(self, **kwargs):
         if "status" in kwargs:
@@ -55,6 +60,11 @@ class WorkflowDocument(ScopedModel):
     company = models.ForeignKey("core.Company", on_delete=models.PROTECT, related_name="+")
     branch = models.ForeignKey("core.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=DRAFT, db_index=True)
+    version = models.PositiveIntegerField(default=1)  # raised each time an approved document is reopened by an approved request
+
+    # Once approved, the document's own fields are locked. Fields a later stage legitimately writes are listed per model.
+    LOCKED_STATUSES = frozenset({APPROVED, PROCESSING, PARTIALLY_COMPLETED, COMPLETED})
+    LOCK_EXEMPT_FIELDS: frozenset = frozenset({"updated_at", "version"})
 
     objects = WorkflowManager()
 
@@ -78,7 +88,18 @@ class WorkflowDocument(ScopedModel):
                 raise WorkflowBypass(f"A new {self.WORKFLOW_TYPE or 'document'} must start as draft.")
             if not self._state.adding and loaded is not None and self.status != loaded:
                 raise WorkflowBypass("Status can only be changed through the workflow service.")
-        super().save(*args, **kwargs)
+            elif (not self._state.adding and loaded in self.LOCKED_STATUSES
+                  and not set(kwargs.get("update_fields") or ["*"]) <= self.LOCK_EXEMPT_FIELDS):
+                raise DocumentLocked(f"This {self.WORKFLOW_TYPE or 'document'} is {loaded} and locked. Ask for it to be reopened; "
+                                     "that needs approval.")
+        if getattr(self, "_workflow_ok", False):
+            from django.db import connection, transaction
+            with transaction.atomic():  # the database guard accepts a status change only inside this transaction
+                with connection.cursor() as c:
+                    c.execute("select set_config('aso.workflow_ok', '1', true)")
+                super().save(*args, **kwargs)
+        else:
+            super().save(*args, **kwargs)
         self._loaded_status = self.status
 
 

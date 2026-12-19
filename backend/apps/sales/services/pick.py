@@ -18,11 +18,14 @@ from django.utils import timezone
 
 from apps.core.exceptions import Conflict, ValidationFailure
 from apps.core.services import audit, numbering, rbac
+from apps.core.services.status_triggers import status_change
 from apps.inventory.models import StockQuant
 from apps.sales.models import PickList, PickListLine, SalesOrder, SalesOrderLine, WebOrder, WebOrderLine
 from apps.sales.services import quotes, web
 
 MANAGE = "sales.pick.manage"
+DELIVER = "sales.pick.deliver"
+ACTIVE_STATES = ["open", "picked", "packed"]
 ZERO = Decimal(0)
 FOUR = Decimal("0.0001")
 
@@ -152,7 +155,8 @@ def confirm_picked(*, actor, pick_list: PickList) -> PickList:
         if all(x.picked == 0 for x in lines):
             raise ValidationFailure("Nothing was picked. Cancel the list instead.", code="nothing_picked")
         p.status = "picked"
-        p.save(update_fields=["status"])
+        with status_change(actor, 'all lines picked'):
+            p.save(update_fields=["status"])
         audit.record(action="sales.pick_list.picked", actor=actor, obj=p)
     return p
 
@@ -195,6 +199,30 @@ def dispatch(*, actor, pick_list: PickList, carrier: str, waybill: str = "") -> 
     return p
 
 
+def deliver(*, actor, pick_list: PickList, received_by: str, note: str = "", delivered_at=None) -> PickList:
+    """The driver hands the goods over. Needs who received them. Sending the same confirmation again (a phone that was offline and retried)
+    changes nothing. A web order moves to delivered once its last pick list is delivered."""
+    rbac.require_perm(actor, DELIVER, pick_list.company_id, pick_list.branch_id)
+    who = (received_by or "").strip()[:200]
+    if not who:
+        raise ValidationFailure("Enter who received the goods.", code="receiver_required")
+    with transaction.atomic():
+        p = PickList.objects.unscoped().select_for_update().get(pk=pick_list.pk)
+        if p.status == "delivered":
+            return p
+        if p.status != "dispatched":
+            raise Conflict(f"A pick list that is {p.status} cannot be delivered.", code="bad_transition")
+        p.status, p.delivered_at, p.delivered_by, p.delivered_to, p.delivery_note = "delivered", delivered_at or timezone.now(), actor, who, (note or "").strip()[:500]
+        with status_change(actor, f"delivered to {who}"):
+            p.save(update_fields=["status", "delivered_at", "delivered_by", "delivered_to", "delivery_note"])
+        if p.web_order_id and not PickList.objects.unscoped().filter(web_order_id=p.web_order_id, status__in=[*ACTIVE_STATES, "dispatched"]).exists():
+            wo = WebOrder.objects.unscoped().get(pk=p.web_order_id)
+            if wo.status == WebOrder.DISPATCHED:
+                web.deliver_order(actor=actor, order=wo)
+        audit.record(action="sales.pick_list.delivered", actor=actor, obj=p, extra={"received_by": who})
+    return p
+
+
 def cancel(*, actor, pick_list: PickList, reason: str) -> PickList:
     rbac.require_perm(actor, MANAGE, pick_list.company_id, pick_list.branch_id)
     reason = (reason or "").strip()[:500]
@@ -208,4 +236,4 @@ def cancel(*, actor, pick_list: PickList, reason: str) -> PickList:
     return p
 
 
-__all__ = ["PickIn", "bins_for", "cancel", "confirm_picked", "create_pick_list", "dispatch", "pack", "record_picks", "remaining"]
+__all__ = ["PickIn", "bins_for", "cancel", "confirm_picked", "create_pick_list", "deliver", "dispatch", "pack", "record_picks", "remaining"]

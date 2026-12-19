@@ -192,8 +192,10 @@ def complete_return(*, actor, ret: SaleReturn) -> tuple[SaleReturn, bool]:
         move = post_move(
             actor=actor, company=company, branch=sale.branch, move_type="receipt", source_type="sale_return", source_id=str(ret.pk),
             posted_at=when, memo=ret.reference,
-            lines=[Line(variant_id=ln.sale_line.variant_id, quantity=ln.quantity, to_location_id=sale.terminal.stock_location_id,
-                        unit_cost=_q(ln.sale_line.cost_amount / ln.sale_line.quantity) if ln.sale_line.quantity else ZERO) for ln in lines])
+            lines=[Line(variant_id=ln.sale_line.variant_id, quantity=ln.quantity * ln.sale_line.factor,  # packs back to base units
+                        to_location_id=sale.terminal.stock_location_id,
+                        unit_cost=_q(ln.sale_line.cost_amount / ln.sale_line.base_quantity) if ln.sale_line.base_quantity else ZERO)
+                   for ln in lines])
         cost_total = sum((ml.cost_amount for ml in StockMoveLine.objects.unscoped().filter(move=move)), ZERO)
         pay_acct = accts.cash_id if ret.refund_method == "cash" else accts.bank_id
         jl = [JLine(pay_acct, credit=ret.total_value, description=ret.reference)]

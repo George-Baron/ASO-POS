@@ -29,30 +29,32 @@ const wrap = (ui: React.ReactNode, at = "/") => render(<MemoryRouter initialEntr
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 
 const req = (over: object) => ({ id: 1, reference: "APR/2026/00001", doc_type: "purchase_order", doc_id: "PO-1", summary: "", amount: "250000.00",
-  currency: "NGN", status: "pending", current_step: 1, requested_by: "creator@x.com", company: 1, branch: 10, ...over });
+  currency: "NGN", requested_by: "creator@x.com", branch: null, step: 1, step_name: "Manager", waiting_hours: 1, overdue: false, escalated: false,
+  can_decide: true, on_behalf_of: null, effect: "The order is released.", no_approver: false, ...over });
+const CENTRE = "/api/v1/approvals-centre/?company=1&view=pending";
 
 describe("approval actions are hidden without decide permission (criterion 4, UI half)", () => {
   it("viewer sees the request but no Approve/Reject", async () => {
     mockFetch({ "/api/v1/auth/me/": me([{ permission: "core.approval.view", company_id: 1, branch_id: null }]),
-      "/api/v1/approvals/": { count: 1, results: [req({})] } });
+      [CENTRE]: { results: [req({ can_decide: false })] } });
     wrap(<Approvals />);
     expect(await screen.findByText("APR/2026/00001")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Approve/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Reject/ })).not.toBeInTheDocument();
   });
   it("approver sees buttons only for requests in scope", async () => {
     mockFetch({ "/api/v1/auth/me/": me([{ permission: "core.approval.decide", company_id: 1, branch_id: 10 }, { permission: "core.approval.view", company_id: 1, branch_id: 10 }]),
-      "/api/v1/approvals/": { count: 2, results: [req({ id: 1, branch: 10 }), req({ id: 2, reference: "APR/2026/00002", branch: 11 })] } });
+      [CENTRE]: { results: [req({ id: 1 }), req({ id: 2, reference: "APR/2026/00002", can_decide: false })] } });
     wrap(<Approvals />);
     await screen.findByText("APR/2026/00002");
-    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1); // only the Ikeja one
+    expect(screen.getAllByRole("button", { name: /^Approve/ })).toHaveLength(1); // only the Ikeja one
   });
   it("approving calls the API then reloads, and surfaces a server refusal", async () => {
     const calls = mockFetch({ "/api/v1/auth/me/": me([{ permission: "*", company_id: 1, branch_id: null }]),
-      "/api/v1/auth/csrf/": { csrf_token: "t" }, "/api/v1/approvals/": { count: 1, results: [req({})] },
+      "/api/v1/auth/csrf/": { csrf_token: "t" }, [CENTRE]: { results: [req({})] },
       "POST /api/v1/approvals/1/approve/": { status: 403, body: { code: "sod_creator", detail: "Separation of duties: the creator cannot approve their own request." } } });
     wrap(<Approvals />);
-    await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Approve/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Separation of duties");
     expect(calls).toContain("POST /api/v1/approvals/1/approve/");
   });

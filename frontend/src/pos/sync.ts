@@ -1,4 +1,5 @@
 import { getToken, replaceVariants, saveCustomers, saveRoster, setCatalogueSyncedAt, type Variant, type Roster } from "./store";
+import { applyEventResults, pendingEvents, type EventResult } from "./events";
 import { applyShiftResults, pendingShiftEvents, type ShiftResult } from "./shifts";
 import { getSale, pendingSales, saveSale, type QueuedSale } from "./queue";
 
@@ -122,10 +123,24 @@ export async function uploadShifts(): Promise<number> {
   return body.results.filter((x) => x.status !== "rejected").length;
 }
 
+/** Holds, recalls, removed lines and reprints. An older server without this endpoint must not stop selling, so a 404 is not an error. */
+export async function uploadTillEvents(): Promise<number> {
+  const events = await pendingEvents();
+  if (!events.length) return 0;
+  const r = await call("/till-events/", { method: "POST", body: JSON.stringify({ events: events.map((e) => ({ event: e.event, client_event_id: e.client_event_id, cashier: e.cashier, at: e.at, ...e.body })) }) });
+  if (r.status === 404) return 0;
+  if (r.status === 400) throw new Error("The server could not read this till's hold and reprint records. Ask an administrator.");
+  if (!r.ok) throw new Error(`Till event upload failed (${r.status}).`);
+  const body = (await r.json()) as { results: EventResult[] };
+  await applyEventResults(body.results);
+  return body.results.filter((x) => x.status !== "rejected").length;
+}
+
 /** One sync pass, in the order that matters: sales first (never delay money), then people, then products. */
 export async function syncAll(): Promise<{ upload: UploadSummary; cashiers: number; products: number; customers: number }> {
   const upload = await uploadSales();
   await uploadShifts();
+  await uploadTillEvents().catch((e) => { if (e instanceof DeviceAuthError || e instanceof OfflineError) throw e; });
   const cashiers = await syncRoster();
   const customers = await syncCustomers().catch((e) => { if (e instanceof DeviceAuthError || e instanceof OfflineError) throw e; return 0; }); // an old server without the list must not stop selling
   const products = await syncCatalogue();

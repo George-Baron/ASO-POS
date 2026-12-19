@@ -41,7 +41,7 @@ describe("setup screens with no seed data", () => {
     await userEvent.type(within(form).getByLabelText(/^Name/), "Ikeja");
     await userEvent.click(within(form).getByRole("button", { name: "Save" }));
     const post = calls.find((c) => c.key === "POST /api/v1/branches/");
-    expect(JSON.parse(post!.body!)).toEqual({ company: 1, code: "IKJ", name: "Ikeja", is_active: true });
+    expect(JSON.parse(post!.body!)).toEqual({ company: 1, code: "IKJ", name: "Ikeja" });
   });
 
   it("a viewer without manage permission gets no create or edit controls", async () => {
@@ -94,5 +94,38 @@ describe("setup screens with no seed data", () => {
     expect(within(kind).getAllByRole("option").map((o) => o.textContent)).toEqual(
       expect.arrayContaining(["Zone", "Bin", "Receiving", "Packing", "Dispatch"]));
     expect(screen.getByLabelText(/Barcode/)).toBeInTheDocument();
+  });
+});
+
+describe("pack sizes", () => {
+  it("starts empty with guidance and creates a pack for a product variant", async () => {
+    const calls = mock({
+      "/api/v1/auth/me/": me("catalog.product.manage"),
+      "GET /api/v1/packagings/": { count: 0, results: [] },
+      "GET /api/v1/variants/?page_size=200": { count: 1, results: [{ id: 5, sku: "A-1", name: "" }] },
+      "POST /api/v1/packagings/": { status: 201, body: { id: 1 } },
+    });
+    const { PackagingPage } = await import("./inventory");
+    wrap(<PackagingPage />);
+    expect(await screen.findByText(/No pack sizes yet/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "New pack size" }));
+    const form = screen.getByRole("form", { name: "New pack size" });
+    await userEvent.selectOptions(within(form).getByLabelText(/Company/), "1");
+    await userEvent.selectOptions(await within(form).findByRole("option", { name: "A-1" }).then(() => within(form).getByLabelText(/Product variant/)), "5");
+    await userEvent.type(within(form).getByLabelText(/^Name/), "Carton");
+    await userEvent.type(within(form).getByLabelText(/^Code/), "CTN");
+    await userEvent.type(within(form).getByLabelText(/Units in one pack/), "12");
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+    const post = calls.find((c) => c.key === "POST /api/v1/packagings/");
+    expect(post).toBeTruthy();
+    expect(JSON.parse(post!.body!)).toMatchObject({ variant: 5, name: "Carton", code: "CTN", factor: 12, company: 1 });
+  });
+
+  it("a person who may not manage products sees the list but no New button", async () => {
+    mock({ "/api/v1/auth/me/": me("catalog.product.view"), "GET /api/v1/packagings/": { count: 0, results: [] } });
+    const { PackagingPage } = await import("./inventory");
+    wrap(<PackagingPage />);
+    expect(await screen.findByText(/No pack sizes yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New pack size" })).toBeNull();
   });
 });

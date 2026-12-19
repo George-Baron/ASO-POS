@@ -121,7 +121,8 @@ class SalesOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Scoped
         company, branch = _scope(request, d["company"], d["branch"])
         o, created = svc.create_order(actor=request.user, company=company, branch=branch, client_key=d["client_key"],
                                       customer_name=d["customer_name"], lines=s.to_lines(d["lines"]), order_date=d["order_date"],
-                                      promised_date=d["promised_date"], customer_id=d["customer_id"], customer_phone=d["customer_phone"], memo=d["memo"])
+                                      promised_date=d["promised_date"], customer_id=d["customer_id"], customer_phone=d["customer_phone"], memo=d["memo"],
+                                      sales_rep=_rep_user(d["sales_rep"]))
         return self._out(o, status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     @extend_schema(request=s.NoteSerializer, responses={200: s.SalesOrderSerializer})
@@ -137,3 +138,13 @@ class SalesOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Scoped
         body = s.QuoteReasonSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         return self._out(svc.cancel_order(actor=request.user, order=self.get_object(), reason=body.validated_data["reason"]))
+
+
+def _rep_user(user_id):
+    if user_id is None:
+        return None
+    from apps.core.models import User
+    u = User.objects.filter(pk=user_id).first()
+    if u is None:
+        raise ValidationFailure("Unknown sales rep.", code="not_a_rep")
+    return u

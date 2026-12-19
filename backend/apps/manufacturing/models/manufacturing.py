@@ -34,9 +34,11 @@ class Bom(ScopedModel, TimeStamped):
     output_quantity = models.DecimalField(max_digits=20, decimal_places=4)  # what one run of the recipe makes
     requires_quality_check = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+    version = models.PositiveIntegerField(default=1)  # a revision is a new row; an order keeps the version it was made from
+    supersedes = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
     class Meta:
-        constraints = [models.UniqueConstraint(Lower("code"), "company", name="uniq_bom_code"),
+        constraints = [models.UniqueConstraint(Lower("code"), "company", "version", name="uniq_bom_code_version"),
                        models.CheckConstraint(condition=models.Q(output_quantity__gt=0), name="bom_output_positive")]
 
 
@@ -171,3 +173,36 @@ class ProductionReceiptReversal(AppendOnlyModel):
     reason = models.CharField(max_length=500)
     reversed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class WorkCentre(ScopedModel, TimeStamped):
+    """A place or machine where work is done. The hourly cost rate is typed by the company."""
+    SCOPE_COMPANY = "company_id"
+    SCOPE_VISIBILITY = "any"
+    company = models.ForeignKey("core.Company", on_delete=models.PROTECT, related_name="+")
+    code = models.CharField(max_length=30)
+    name = models.CharField(max_length=120)
+    hourly_rate = models.DecimalField(max_digits=20, decimal_places=4, default=0)
+    hours_per_day = models.DecimalField(max_digits=5, decimal_places=2, default=8)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(Lower("code"), "company", name="uniq_work_centre_code"),
+                       models.CheckConstraint(condition=models.Q(hourly_rate__gte=0, hours_per_day__gt=0), name="work_centre_figures_sane")]
+
+
+class RouteStep(ScopedModel):
+    """One step of how a recipe is made, in order."""
+    SCOPE_COMPANY = "bom__company_id"
+    SCOPE_VISIBILITY = "any"
+    bom = models.ForeignKey(Bom, on_delete=models.CASCADE, related_name="route_steps")
+    sequence = models.PositiveIntegerField()
+    name = models.CharField(max_length=120)
+    work_centre = models.ForeignKey(WorkCentre, on_delete=models.PROTECT, related_name="+")
+    setup_minutes = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    run_minutes_per_unit = models.DecimalField(max_digits=10, decimal_places=4, default=0)
+
+    class Meta:
+        ordering = ["bom_id", "sequence"]
+        constraints = [models.UniqueConstraint(fields=["bom", "sequence"], name="uniq_route_sequence"),
+                       models.CheckConstraint(condition=models.Q(setup_minutes__gte=0, run_minutes_per_unit__gte=0), name="route_minutes_not_negative")]

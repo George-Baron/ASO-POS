@@ -388,7 +388,8 @@ class RoleAssignmentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixi
     def perform_create(self, serializer):
         d = serializer.validated_data
         serializer.instance = rbac.assign_role(
-            actor=self.request.user, user=d["user"], role=d["role"], company=d["company"], branch=d.get("branch")
+            actor=self.request.user, user=d["user"], role=d["role"], company=d["company"], branch=d.get("branch"),
+            expires_at=d.get("expires_at"), reason=d.get("reason", ""),
         )
 
     def perform_destroy(self, instance):

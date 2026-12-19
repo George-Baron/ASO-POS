@@ -32,6 +32,7 @@ from apps.sales.models import (
     SalesOrder,
     SalesOrderLine,
 )
+from apps.sales.services import credit
 
 CREATE, REVERSE = "sales.invoice.create", "sales.invoice.reverse"
 RECEIVE, RECEIVE_REVERSE = "sales.receipt.create", "sales.receipt.reverse"
@@ -94,12 +95,17 @@ def create_invoice(*, actor, order: SalesOrder, invoice_date: date, terms_days: 
             o = SalesOrder.objects.unscoped().select_for_update().select_related("company", "branch").get(pk=order.pk)
             if o.status == "cancelled":
                 raise Conflict("A cancelled order cannot be invoiced.", code="order_cancelled")
+            if o.status == "awaiting_approval":
+                raise Conflict("This order is waiting for approval and cannot be invoiced yet.", code="awaiting_approval")
+            terms = credit.terms_for(o.company_id, o.customer_id)
+            if terms is not None and terms.on_hold:
+                raise Conflict(f"This customer is on hold: {terms.hold_reason}", code="customer_on_hold")
             if SalesInvoice.objects.unscoped().filter(order=o, reversal__isnull=True).exists():
                 raise Conflict("This order already has an invoice. Reverse it first to invoice again.", code="already_invoiced")
             inv = SalesInvoice.objects.unscoped().create(
                 company=o.company, branch=o.branch, order=o, customer_id=o.customer_id, customer_name=o.customer_name, invoice_date=invoice_date,
                 due_date=invoice_date + timedelta(days=terms_days), client_key=key, request_hash=h, memo=(memo or "").strip()[:500],
-                subtotal=o.subtotal, tax_total=o.tax_total, total=o.total, created_by=actor,
+                subtotal=o.subtotal, tax_total=o.tax_total, total=o.total, created_by=actor, sales_rep=o.sales_rep,
                 reference=numbering.allocate(company=o.company, doc_type="invoice", branch=o.branch))
             SalesInvoiceLine.objects.unscoped().bulk_create([
                 SalesInvoiceLine(invoice=inv, line_no=ln.line_no, sku=ln.sku, name=ln.name, quantity=ln.quantity, unit_price=ln.unit_price,

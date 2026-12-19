@@ -13,6 +13,7 @@ from .purchasing import (
     SupplierPayment,
     SupplierPaymentReversal,
 )
+from .returns import Requisition, RequisitionLine, SupplierReturn, SupplierReturnLine  # noqa: F401
 
-__all__ = ["LandedCost", "LandedCostLayerChange", "LandedCostLine", "LandedCostReversal", "GoodsReceipt", "GoodsReceiptLine", "GoodsReceiptReversal", "PurchaseOrder", "PurchaseOrderLine", "PurchasingAccounts", "Supplier",
+__all__ = ["Requisition", "RequisitionLine", "SupplierReturn", "SupplierReturnLine", "LandedCost", "LandedCostLayerChange", "LandedCostLine", "LandedCostReversal", "GoodsReceipt", "GoodsReceiptLine", "GoodsReceiptReversal", "PurchaseOrder", "PurchaseOrderLine", "PurchasingAccounts", "Supplier",
            "SupplierBill", "SupplierBillLine", "SupplierBillReversal", "SupplierPayment", "SupplierPaymentReversal"]

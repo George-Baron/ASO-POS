@@ -5,6 +5,27 @@ info:
   description: 'Aso ERP platform API (Phase 1: core, identity, RBAC, approvals, audit,
     numbering).'
 paths:
+  /api/v1/access-review/:
+    get:
+      operationId: v1_access_review_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/accounting/accounts/:
     get:
       operationId: v1_accounting_accounts_list
@@ -125,6 +146,91 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/ImportRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/assets/:
+    get:
+      operationId: accounting_assets_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: accounting_assets_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssetInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssetInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/assets/{id}/{action}/:
+    post:
+      operationId: accounting_asset_action
+      parameters:
+      - in: path
+        name: action
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetireInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RetireInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RetireInRequest'
         required: true
       security:
       - cookieAuth: []
@@ -441,6 +547,304 @@ paths:
               schema:
                 $ref: '#/components/schemas/BankStatement'
           description: ''
+  /api/v1/accounting/budgets/:
+    get:
+      operationId: accounting_budgets_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: accounting_budgets_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BudgetInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BudgetInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/budgets/{id}/:
+    get:
+      operationId: accounting_budget_vs_actual
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: accounting_budget_approve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: accounting_budget_lines_set
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetLinesInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BudgetLinesInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BudgetLinesInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/chart-review/:
+    get:
+      operationId: accounting_chart_review_get
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: accounting_chart_review_record
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChartReviewInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChartReviewInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChartReviewInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/depreciation/:
+    get:
+      operationId: accounting_depreciation_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: accounting_depreciation_run
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepreciationInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DepreciationInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DepreciationInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/expenses/:
+    get:
+      operationId: accounting_expenses_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: accounting_expenses_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExpenseInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExpenseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/expenses/{id}/{action}/:
+    post:
+      operationId: accounting_expense_action
+      parameters:
+      - in: path
+        name: action
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceReasonInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FinanceReasonInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FinanceReasonInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/accounting/journal/:
     get:
       operationId: v1_accounting_journal_list
@@ -527,6 +931,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JournalEntry'
+          description: ''
+  /api/v1/accounting/manual-journal/:
+    post:
+      operationId: accounting_manual_journal
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualJournalInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ManualJournalInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ManualJournalInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/accounting/periods/:
     get:
@@ -678,6 +1109,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/FiscalPeriod'
           description: ''
+  /api/v1/accounting/periods/{id}/request-reopen/:
+    post:
+      operationId: v1_accounting_periods_request_reopen_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this fiscal period.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/accounting/periods/generate/:
     post:
       operationId: v1_accounting_periods_generate_create
@@ -716,6 +1181,86 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedFiscalPeriodList'
+          description: ''
+  /api/v1/accounting/petty-funds/:
+    get:
+      operationId: accounting_petty_funds_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: accounting_petty_funds_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FundInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FundInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FundInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/petty-funds/{id}/replenish/:
+    post:
+      operationId: accounting_petty_replenish
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplenishInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReplenishInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReplenishInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/accounting/statements/balance-sheet/:
     get:
@@ -764,6 +1309,74 @@ paths:
         schema:
           type: string
           format: date
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/tax-rules/:
+    get:
+      operationId: accounting_tax_rules_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: accounting_tax_rules_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxRuleInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TaxRuleInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TaxRuleInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/tax-rules/{id}/review/:
+    post:
+      operationId: accounting_tax_rule_review
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
         required: true
       tags:
       - v1
@@ -828,6 +1441,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JournalEntry'
+          description: ''
+  /api/v1/approval-delegations/:
+    get:
+      operationId: v1_approval_delegations_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_approval_delegations_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDelegateInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApprovalDelegateInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApprovalDelegateInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/approval-delegations/{id}/revoke/:
+    post:
+      operationId: v1_approval_delegations_revoke_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/approval-policies/:
     get:
@@ -984,6 +1665,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApprovalRequest'
+          description: ''
+  /api/v1/approvals-centre/:
+    get:
+      operationId: v1_approvals_centre_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: view
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/approvals/{id}/:
     get:
@@ -1357,6 +2063,56 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/backups/:
+    get:
+      operationId: v1_backups_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_backups_create
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/backups/{id}/test-restore/:
+    post:
+      operationId: v1_backups_test_restore_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/barcodes/:
     get:
       operationId: v1_barcodes_list
@@ -1692,6 +2448,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Branch'
+          description: ''
+  /api/v1/branches/{id}/close/:
+    post:
+      operationId: v1_branches_close_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/branches/{id}/reopen/:
+    post:
+      operationId: v1_branches_reopen_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/brands/:
     get:
@@ -2306,6 +3128,123 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoyaltyRule'
           description: ''
+  /api/v1/datajobs/export/:
+    get:
+      operationId: datajobs_export
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/datajobs/imports/:
+    get:
+      operationId: datajobs_imports_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: datajobs_imports_run
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ImportInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/datajobs/imports/{id}/errors/:
+    get:
+      operationId: datajobs_imports_errors
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/datajobs/template/:
+    get:
+      operationId: datajobs_template
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/devices/me/:
     get:
       operationId: v1_devices_me_retrieve
@@ -2494,6 +3433,35 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/devices/sync/till-events/:
+    post:
+      operationId: v1_devices_sync_till_events_create
+      description: A till reports held sales, recalls, lines removed before payment
+        and receipt reprints. Each is safe to replay.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncTillEventsBatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SyncTillEventsBatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SyncTillEventsBatchRequest'
+        required: true
+      security:
+      - deviceToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/devices/sync/void/:
     post:
       operationId: v1_devices_sync_void_create
@@ -2515,6 +3483,707 @@ paths:
         required: true
       security:
       - deviceToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/documents/:
+    get:
+      operationId: documents_list
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: linked_id
+        schema:
+          type: string
+      - in: query
+        name: linked_type
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: documents_upload
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/documents/{id}/:
+    get:
+      operationId: documents_versions
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: documents_delete
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/documents/{id}/download/:
+    get:
+      operationId: documents_download
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/documents/retention/:
+    get:
+      operationId: documents_retention_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: documents_retention_save
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetentionInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RetentionInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RetentionInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/ext/ping/:
+    get:
+      operationId: ext_ping
+      tags:
+      - v1
+      security:
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/ext/variants/:
+    get:
+      operationId: ext_variants
+      tags:
+      - v1
+      security:
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/appraisals/:
+    get:
+      operationId: hr_appraisals_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: hr_appraisals_start
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppraisalStartInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AppraisalStartInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AppraisalStartInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/appraisals/{id}/write/:
+    post:
+      operationId: hr_appraisals_write
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppraisalWriteInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AppraisalWriteInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AppraisalWriteInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/attendance/:
+    get:
+      operationId: hr_attendance_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: date
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: hr_attendance_clock
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClockInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClockInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClockInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/candidates/{id}/stage/:
+    post:
+      operationId: hr_candidates_move
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StageInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StageInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StageInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/directory/:
+    get:
+      operationId: hr_directory
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/leave-balance/:
+    get:
+      operationId: hr_leave_balance
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: employee
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: year
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/leave-requests/:
+    get:
+      operationId: hr_leave_requests_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: hr_leave_requests_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveReqInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveReqInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveReqInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/leave-requests/{id}/cancel/:
+    post:
+      operationId: hr_leave_requests_cancel
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/leave-types/:
+    get:
+      operationId: hr_leave_types_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: hr_leave_types_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveTypeInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveTypeInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveTypeInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/training/:
+    get:
+      operationId: hr_training_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: hr_training_course_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CourseInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CourseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/training/records/:
+    post:
+      operationId: hr_training_record
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainingInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrainingInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrainingInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/vacancies/:
+    get:
+      operationId: hr_vacancies_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: hr_vacancies_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VacancyInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VacancyInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VacancyInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/vacancies/{id}/candidates/:
+    post:
+      operationId: hr_candidates_add
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CandidateInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CandidateInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CandidateInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/hr/vacancies/{id}/close/:
+    post:
+      operationId: hr_vacancies_close
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2592,6 +4261,217 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/integration/deliveries/:
+    get:
+      operationId: integration_deliveries_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/integration/deliveries/{id}/retry/:
+    post:
+      operationId: integration_deliveries_retry
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/integration/keys/:
+    get:
+      operationId: integration_keys_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: integration_keys_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeyInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/KeyInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/KeyInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/integration/keys/{id}/revoke/:
+    post:
+      operationId: integration_keys_revoke
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/integration/log/:
+    get:
+      operationId: integration_log_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/integration/webhooks/:
+    get:
+      operationId: integration_webhooks_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: integration_webhooks_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HookInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HookInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HookInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/integration/webhooks/{id}/active/:
+    post:
+      operationId: integration_webhooks_active
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActiveInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ActiveInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ActiveInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/inventory/accounts/:
     get:
       operationId: v1_inventory_accounts_retrieve
@@ -2819,6 +4699,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Adjustment'
+          description: ''
+  /api/v1/inventory/allocations/:
+    post:
+      operationId: v1_inventory_allocations_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllocateInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AllocateInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AllocateInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/inventory/availability/:
+    get:
+      operationId: v1_inventory_availability_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: variant
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/inventory/branch-transfers/:
     get:
@@ -3187,6 +5125,142 @@ paths:
               schema:
                 $ref: '#/components/schemas/Count'
           description: ''
+  /api/v1/inventory/finder/:
+    get:
+      operationId: v1_inventory_finder_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: q
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/inventory/hold-limit/:
+    put:
+      operationId: v1_inventory_hold_limit_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldLimitInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HoldLimitInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HoldLimitInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/inventory/holds/:
+    get:
+      operationId: v1_inventory_holds_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_inventory_holds_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HoldInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HoldInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/inventory/holds/release/:
+    post:
+      operationId: v1_inventory_holds_release_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldReleaseInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HoldReleaseInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HoldReleaseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/inventory/putaway-rules/:
     get:
       operationId: v1_inventory_putaway_rules_list
@@ -3343,6 +5417,109 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/inventory/recalls/:
+    get:
+      operationId: v1_inventory_recalls_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_inventory_recalls_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecallInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecallInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecallInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/inventory/recalls/{id}/close/:
+    post:
+      operationId: v1_inventory_recalls_close_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecallCloseInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecallCloseInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecallCloseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/inventory/recalls/{id}/trace/:
+    get:
+      operationId: v1_inventory_recalls_trace_retrieve
+      description: The stock moves of the recalled batches. (Sales and customers are
+        added by /sales/recalls/<id>/trace/.)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/inventory/reorder-levels/:
     get:
       operationId: v1_inventory_reorder_levels_list
@@ -3432,6 +5609,92 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/inventory/replenishment/:
+    get:
+      operationId: v1_inventory_replenishment_retrieve
+      description: Suggestions from reorder level, lead time and sales rate, before
+        counting what is already on order (purchasing adds that).
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: days
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/inventory/reservations/:
+    post:
+      operationId: v1_inventory_reservations_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReserveInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReserveInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReserveInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/inventory/reservations/release/:
+    post:
+      operationId: v1_inventory_reservations_release_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReleaseInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReleaseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/inventory/transfers/:
     get:
       operationId: v1_inventory_transfers_list
@@ -3733,6 +5996,168 @@ paths:
               schema:
                 $ref: '#/components/schemas/StockLocation'
           description: ''
+  /api/v1/maintenance/schedules/:
+    get:
+      operationId: maintenance_schedules_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: maintenance_schedules_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScheduleInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScheduleInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/maintenance/schedules/generate-due/:
+    post:
+      operationId: maintenance_generate_due
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/_CoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/_CoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/_CoRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/maintenance/work-orders/:
+    get:
+      operationId: maintenance_orders_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: maintenance_orders_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkOrderInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WorkOrderInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WorkOrderInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/maintenance/work-orders/{id}/{step}/:
+    post:
+      operationId: maintenance_orders_step
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: step
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkOrderStepInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WorkOrderStepInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WorkOrderStepInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/manufacturing/accounts/:
     get:
       operationId: v1_manufacturing_accounts_retrieve
@@ -3883,6 +6308,117 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Bom'
+          description: ''
+  /api/v1/manufacturing/boms/{id}/costing/:
+    get:
+      operationId: manufacturing_costing
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: quantity
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/manufacturing/boms/{id}/revise/:
+    post:
+      operationId: manufacturing_boms_revise
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviseInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReviseInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReviseInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/manufacturing/boms/{id}/route/:
+    get:
+      operationId: manufacturing_route_get
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: manufacturing_route_set
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RouteInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RouteInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/manufacturing/orders/:
     get:
@@ -4188,6 +6724,86 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProductionOrder'
           description: ''
+  /api/v1/manufacturing/work-centres/:
+    get:
+      operationId: manufacturing_work_centres_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: manufacturing_work_centres_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkCentreInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WorkCentreInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WorkCentreInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/manufacturing/work-centres/{id}/:
+    put:
+      operationId: manufacturing_work_centres_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkCentreInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WorkCentreInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WorkCentreInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/meta/permissions/:
     get:
       operationId: v1_meta_permissions_retrieve
@@ -4412,6 +7028,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Organisation'
+          description: ''
+  /api/v1/packagings/:
+    get:
+      operationId: v1_packagings_list
+      description: Packs of a variant (carton, dozen). Reads need ``catalog.product.view``;
+        every change needs ``catalog.product.manage``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPackagingList'
+          description: ''
+    post:
+      operationId: v1_packagings_create
+      description: Packs of a variant (carton, dozen). Reads need ``catalog.product.view``;
+        every change needs ``catalog.product.manage``.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackagingRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PackagingRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PackagingRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Packaging'
+          description: ''
+  /api/v1/packagings/{id}/:
+    get:
+      operationId: v1_packagings_retrieve
+      description: Packs of a variant (carton, dozen). Reads need ``catalog.product.view``;
+        every change needs ``catalog.product.manage``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this packaging.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Packaging'
+          description: ''
+    patch:
+      operationId: v1_packagings_partial_update
+      description: Packs of a variant (carton, dozen). Reads need ``catalog.product.view``;
+        every change needs ``catalog.product.manage``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this packaging.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPackagingRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPackagingRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPackagingRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Packaging'
           description: ''
   /api/v1/payroll/accounts/:
     get:
@@ -4964,6 +7692,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/PayRun'
           description: ''
+  /api/v1/planning/mrp/:
+    get:
+      operationId: planning_mrp_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: planning_mrp_run
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MrpRunInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MrpRunInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MrpRunInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/pricing/history/:
     get:
       operationId: v1_pricing_history_list
@@ -5391,6 +8166,10 @@ paths:
         name: level
         schema:
           type: string
+      - in: query
+        name: packaging
+        schema:
+          type: integer
       - in: query
         name: quantity
         schema:
@@ -6261,6 +9040,163 @@ paths:
               schema:
                 $ref: '#/components/schemas/Receipt'
           description: ''
+  /api/v1/purchasing/replenishment/:
+    get:
+      operationId: v1_purchasing_replenishment_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: days
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/purchasing/requisitions/:
+    get:
+      operationId: v1_purchasing_requisitions_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_purchasing_requisitions_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequisitionInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RequisitionInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequisitionInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/purchasing/requisitions/{id}/cancel/:
+    post:
+      operationId: v1_purchasing_requisitions_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/purchasing/supplier-returns/:
+    get:
+      operationId: v1_purchasing_supplier_returns_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_purchasing_supplier_returns_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierReturnInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupplierReturnInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupplierReturnInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/purchasing/suppliers/:
     get:
       operationId: v1_purchasing_suppliers_list
@@ -6364,6 +9300,498 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Supplier'
+          description: ''
+  /api/v1/quality/actions/{id}/{step}/:
+    post:
+      operationId: quality_actions_step
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: step
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/quality/inspections/:
+    get:
+      operationId: quality_inspections_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: quality_inspections_open
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InspectionInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InspectionInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InspectionInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/quality/inspections/{id}/result/:
+    post:
+      operationId: quality_inspections_result
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResultInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResultInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResultInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/quality/ncrs/:
+    get:
+      operationId: quality_ncrs_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: quality_ncrs_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NcrInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NcrInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NcrInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/quality/ncrs/{id}/actions/:
+    post:
+      operationId: quality_ncrs_add_action
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ActionInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ActionInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/quality/ncrs/{id}/close/:
+    post:
+      operationId: quality_ncrs_close
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NcrCloseInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NcrCloseInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NcrCloseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/quality/plans/:
+    get:
+      operationId: quality_plans_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: quality_plans_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlanInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlanInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/quality/plans/{id}/:
+    put:
+      operationId: quality_plans_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlanInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlanInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/builder/definitions/:
+    get:
+      operationId: builder_definitions_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: builder_definitions_save
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefinitionInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DefinitionInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DefinitionInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/builder/definitions/{id}/run/:
+    get:
+      operationId: builder_definition_run
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/builder/metrics/:
+    get:
+      operationId: builder_metrics
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/builder/run/:
+    get:
+      operationId: builder_run
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: date_from
+        schema:
+          type: string
+      - in: query
+        name: date_to
+        schema:
+          type: string
+      - in: query
+        name: format
+        schema:
+          type: string
+      - in: query
+        name: group_by
+        schema:
+          type: string
+      - in: query
+        name: metric
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/builder/schedules/:
+    get:
+      operationId: builder_schedules_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: builder_schedules_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportScheduleInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportScheduleInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReportScheduleInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/reports/dashboard/:
     get:
@@ -6538,6 +9966,27 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/reports/release-check/:
+    get:
+      operationId: release_check
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/reports/sales-summary/:
     get:
       operationId: v1_reports_sales_summary_retrieve
@@ -6641,6 +10090,80 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/restore-requests/:
+    get:
+      operationId: v1_restore_requests_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_restore_requests_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestoreInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RestoreInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RestoreInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/restore-requests/{id}/decide/:
+    post:
+      operationId: v1_restore_requests_decide_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecideInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecideInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/role-assignments/:
     get:
       operationId: v1_role_assignments_list
@@ -6710,6 +10233,33 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/role-assignments/delegate/:
+    post:
+      operationId: v1_role_assignments_delegate_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegateInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DelegateInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DelegateInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/roles/:
     get:
       operationId: v1_roles_list
@@ -6814,6 +10364,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/Role'
           description: ''
+  /api/v1/roles/{id}/history/:
+    get:
+      operationId: v1_roles_history_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/sales/cashiers/:
     get:
       operationId: v1_sales_cashiers_retrieve
@@ -6880,6 +10451,221 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/CashierPinSetRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/commission-accounts/:
+    get:
+      operationId: v1_sales_commission_accounts_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_sales_commission_accounts_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountsInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AccountsInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccountsInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/commission-runs/:
+    get:
+      operationId: v1_sales_commission_runs_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_sales_commission_runs_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RunInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RunInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/commission-runs/{id}/{action}/:
+    post:
+      operationId: sales_commission_run_action
+      parameters:
+      - in: path
+        name: action
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepReasonInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StepReasonInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StepReasonInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/credit-terms/:
+    get:
+      operationId: v1_sales_credit_terms_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: customer
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_sales_credit_terms_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreditInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreditInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/credit-terms/{action}/:
+    post:
+      operationId: sales_credit_hold_action
+      parameters:
+      - in: path
+        name: action
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditHoldInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreditHoldInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreditHoldInRequest'
         required: true
       security:
       - cookieAuth: []
@@ -7002,6 +10788,86 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CustomerReceipt'
+          description: ''
+  /api/v1/sales/delivery-zones/:
+    get:
+      operationId: v1_sales_delivery_zones_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_sales_delivery_zones_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoneInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZoneInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZoneInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/delivery-zones/{id}/:
+    put:
+      operationId: v1_sales_delivery_zones_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoneInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZoneInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZoneInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/sales/devices/:
     get:
@@ -7285,6 +11151,175 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/sales/leads/:
+    get:
+      operationId: v1_sales_leads_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_sales_leads_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeadInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeadInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/leads/{id}/{action}/:
+    post:
+      operationId: sales_lead_action
+      parameters:
+      - in: path
+        name: action
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadActionInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeadActionInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeadActionInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/opportunities/:
+    get:
+      operationId: v1_sales_opportunities_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_sales_opportunities_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OppInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OppInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OppInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/opportunities/{id}/{action}/:
+    post:
+      operationId: sales_opportunity_action
+      parameters:
+      - in: path
+        name: action
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OppQuoteInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OppQuoteInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OppQuoteInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/sales/orders/:
     get:
       operationId: v1_sales_orders_list
@@ -7541,6 +11576,39 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/PickReasonRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/sales/pick-lists/{id}/deliver/:
+    post:
+      operationId: v1_sales_pick_lists_deliver_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this pick list.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliverRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeliverRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeliverRequest'
         required: true
       security:
       - cookieAuth: []
@@ -7962,6 +12030,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/Quotation'
           description: ''
+  /api/v1/sales/recalls/{id}/trace/:
+    get:
+      operationId: v1_sales_recalls_trace_retrieve
+      description: Which sales (and which customers) received units of the recalled
+        batches.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/sales/receivable-account/:
     get:
       operationId: v1_sales_receivable_account_retrieve
@@ -8097,6 +12188,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RejectedSale'
+          description: ''
+  /api/v1/sales/reps/:
+    get:
+      operationId: v1_sales_reps_retrieve
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_sales_reps_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RepInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RepInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/sales/returns/:
     get:
@@ -8574,6 +12712,97 @@ paths:
               schema:
                 $ref: '#/components/schemas/Terminal'
           description: ''
+  /api/v1/sales/till-rules/:
+    get:
+      operationId: v1_sales_till_rules_retrieve
+      description: 'The company''s own till rules: the shift difference limit, what
+        a loyalty point is worth, the offline redemption cap.'
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: v1_sales_till_rules_update
+      description: 'The company''s own till rules: the shift difference limit, what
+        a loyalty point is worth, the offline redemption cap.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TillRulesRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TillRulesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TillRulesRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales/void-report/:
+    get:
+      operationId: v1_sales_void_report_list
+      description: 'Per cashier: lines removed before payment and whole sales voided,
+        between two dates.'
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: integer
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VoidReportRow'
+          description: ''
   /api/v1/sales/web-orders/:
     get:
       operationId: v1_sales_web_orders_list
@@ -8981,6 +13210,279 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/suppliers/expiring-documents/:
+    get:
+      operationId: suppliers_expiring_documents
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: days
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/suppliers/profiles/:
+    get:
+      operationId: suppliers_profiles_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: suppliers_profiles_start
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProfileInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProfileInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/suppliers/profiles/{id}/:
+    get:
+      operationId: suppliers_profiles_detail
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/suppliers/profiles/{id}/{step}/:
+    post:
+      operationId: suppliers_profiles_step
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: step
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierReasonInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupplierReasonInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupplierReasonInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/suppliers/profiles/{id}/contracts/:
+    post:
+      operationId: suppliers_contracts_add
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierContractInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupplierContractInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupplierContractInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/suppliers/profiles/{id}/documents/:
+    post:
+      operationId: suppliers_documents_add
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierDocInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupplierDocInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupplierDocInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/suppliers/receipts/{receipt_id}/inspect/:
+    post:
+      operationId: suppliers_inspect_receipt
+      parameters:
+      - in: path
+        name: receipt_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InspectReceiptInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InspectReceiptInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InspectReceiptInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/suppliers/scorecard/{supplier_id}/:
+    get:
+      operationId: suppliers_scorecard
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: supplier_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/system/status/:
+    get:
+      operationId: v1_system_status_retrieve
+      description: What is and is not connected, and how recent and how well tested
+        the backups are.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/units/:
     get:
       operationId: v1_units_list
@@ -9177,6 +13679,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/sign-out/:
+    post:
+      operationId: v1_users_sign_out_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/users/{id}/unlock/:
+    post:
+      operationId: v1_users_unlock_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/variants/:
     get:
@@ -9402,6 +13946,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/Warehouse'
           description: ''
+  /api/v1/workflow/history/:
+    get:
+      operationId: v1_workflow_history_retrieve
+      parameters:
+      - in: query
+        name: doc_id
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: doc_type
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/workflow/reopen/:
+    post:
+      operationId: v1_workflow_reopen_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowReopenInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WorkflowReopenInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WorkflowReopenInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
 components:
   schemas:
     AcceptInvitationRequest:
@@ -9483,6 +14080,19 @@ components:
       - company
       - name
       - type
+    AccountsInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        expense:
+          type: integer
+        payable:
+          type: integer
+      required:
+      - company
+      - expense
+      - payable
     AccountsRequest:
       type: object
       properties:
@@ -9502,6 +14112,30 @@ components:
       - company
       - grni
       - inventory
+    ActionInRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+        owner_name:
+          type: string
+          default: ''
+          maxLength: 120
+        due_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - description
+    ActiveInRequest:
+      type: object
+      properties:
+        active:
+          type: boolean
+      required:
+      - active
     AdjustRequest:
       type: object
       properties:
@@ -9695,6 +14329,66 @@ components:
         * `theft` - Theft or loss
         * `found` - Found stock
         * `other` - Other (explain in the memo)
+    AllocateInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        source_type:
+          type: string
+          minLength: 1
+          maxLength: 40
+        source_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        variant:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        allow_short:
+          type: boolean
+          default: false
+      required:
+      - branch
+      - company
+      - quantity
+      - source_id
+      - source_type
+      - variant
+    AppraisalStartInRequest:
+      type: object
+      properties:
+        employee:
+          type: integer
+        period_label:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+      - employee
+      - period_label
+    AppraisalWriteInRequest:
+      type: object
+      properties:
+        rating:
+          type: integer
+          nullable: true
+        strengths:
+          type: string
+          default: ''
+          maxLength: 2000
+        improvements:
+          type: string
+          default: ''
+          maxLength: 2000
+        submit:
+          type: boolean
+          default: false
     ApprovalDecision:
       type: object
       properties:
@@ -9720,6 +14414,25 @@ components:
       - decided_by
       - decision
       - step_order
+    ApprovalDelegateInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        delegate:
+          type: integer
+        ends_at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - company
+      - delegate
+      - ends_at
+      - reason
     ApprovalPolicy:
       type: object
       description: |-
@@ -9923,6 +14636,52 @@ components:
         * `approved` - Approved
         * `rejected` - Rejected
         * `cancelled` - Cancelled
+    AssetInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+          nullable: true
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        cost:
+          type: string
+          minLength: 1
+          maxLength: 30
+        salvage_value:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 30
+        life_months:
+          type: integer
+        in_service_date:
+          type: string
+          format: date
+        asset_account:
+          type: integer
+        accumulated_account:
+          type: integer
+        expense_account:
+          type: integer
+      required:
+      - accumulated_account
+      - asset_account
+      - code
+      - company
+      - cost
+      - expense_account
+      - in_service_date
+      - life_months
+      - name
     AuditEvent:
       type: object
       properties:
@@ -10564,6 +15323,9 @@ components:
         is_active:
           type: boolean
           readOnly: true
+        version:
+          type: integer
+          readOnly: true
         components:
           type: array
           items:
@@ -10580,6 +15342,7 @@ components:
       - output_sku
       - output_variant
       - requires_quality_check
+      - version
     BomComponent:
       type: object
       properties:
@@ -10660,15 +15423,27 @@ components:
           maxLength: 200
         is_active:
           type: boolean
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        closed_reason:
+          type: string
+          readOnly: true
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - closed_at
+      - closed_reason
       - code
       - company
       - created_at
       - id
+      - is_active
       - name
     BranchRequest:
       type: object
@@ -10686,8 +15461,6 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-        is_active:
-          type: boolean
       required:
       - code
       - company
@@ -10838,6 +15611,53 @@ components:
       required:
       - company
       - name
+    BudgetInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+      required:
+      - company
+      - end_date
+      - name
+      - start_date
+    BudgetLineInRequest:
+      type: object
+      properties:
+        account:
+          type: integer
+        branch:
+          type: integer
+          nullable: true
+        period:
+          type: integer
+        amount:
+          type: string
+          minLength: 1
+          maxLength: 30
+      required:
+      - account
+      - amount
+      - period
+    BudgetLinesInRequest:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BudgetLineInRequest'
+      required:
+      - lines
     CalcEnum:
       enum:
       - fixed
@@ -10850,6 +15670,36 @@ components:
         * `percent_of_basic` - Percent of basic
         * `percent_of_pensionable` - Percent of pensionable earnings
         * `percent_of_gross` - Percent of gross
+    CancelInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - reason
+    CandidateInRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          default: ''
+          maxLength: 40
+        email:
+          type: string
+          default: ''
+          maxLength: 254
+        notes:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - full_name
     CartLineRequest:
       type: object
       properties:
@@ -10966,6 +15816,26 @@ components:
         * `clearing` - Clearing and port charges
         * `insurance` - Insurance
         * `other` - Other
+    ChartReviewInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        reviewer_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reviewed_on:
+          type: string
+          format: date
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - company
+      - reviewed_on
+      - reviewer_name
     Check:
       type: object
       properties:
@@ -11043,6 +15913,9 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        zone:
+          type: integer
+          nullable: true
         lines:
           type: array
           items:
@@ -11054,6 +15927,29 @@ components:
       - lines
       - name
       - phone
+    ClockInRequest:
+      type: object
+      properties:
+        employee:
+          type: integer
+        work_date:
+          type: string
+          format: date
+        clock_in:
+          type: string
+          format: date-time
+        clock_out:
+          type: string
+          format: date-time
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - clock_in
+      - employee
+      - work_date
     Company:
       type: object
       description: |-
@@ -11083,6 +15979,11 @@ components:
           items:
             type: string
             maxLength: 60
+        approval_escalation_hours:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
         is_active:
           type: boolean
         created_at:
@@ -11125,6 +16026,11 @@ components:
             type: string
             minLength: 1
             maxLength: 60
+        approval_escalation_hours:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
         is_active:
           type: boolean
       required:
@@ -11378,6 +16284,57 @@ components:
       - client_key
       - company
       - location
+    CourseInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        provider:
+          type: string
+          default: ''
+          maxLength: 150
+        valid_months:
+          type: integer
+          nullable: true
+      required:
+      - company
+      - name
+    CreditHoldInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        customer:
+          type: integer
+        reason:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - company
+      - customer
+    CreditInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        customer:
+          type: integer
+        credit_limit:
+          type: string
+          minLength: 1
+          maxLength: 30
+        terms_days:
+          type: integer
+      required:
+      - company
+      - credit_limit
+      - customer
+      - terms_days
     CsrfResponse:
       type: object
       properties:
@@ -11526,12 +16483,113 @@ components:
       required:
       - company
       - name
+    DecideInRequest:
+      type: object
+      properties:
+        approve:
+          type: boolean
+        note:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - approve
     DecideRequest:
       type: object
       properties:
         comment:
           type: string
           maxLength: 500
+    DefinitionInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        metric:
+          type: string
+          minLength: 1
+          maxLength: 40
+        group_by:
+          type: string
+          minLength: 1
+          maxLength: 20
+        period_kind:
+          type: string
+          minLength: 1
+          default: this_month
+          maxLength: 20
+        date_from:
+          type: string
+          format: date
+          nullable: true
+        date_to:
+          type: string
+          format: date
+          nullable: true
+        branch:
+          type: integer
+          nullable: true
+      required:
+      - company
+      - group_by
+      - metric
+      - name
+    DelegateInRequest:
+      type: object
+      properties:
+        user:
+          type: integer
+        role:
+          type: integer
+        company:
+          type: integer
+        branch:
+          type: integer
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - company
+      - expires_at
+      - reason
+      - role
+      - user
+    DeliverRequest:
+      type: object
+      properties:
+        received_by:
+          type: string
+          minLength: 1
+          maxLength: 200
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - received_by
+    DepreciationInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        period:
+          type: integer
+      required:
+      - company
+      - period
     Device:
       type: object
       properties:
@@ -11845,14 +16903,61 @@ components:
       - full_name
       - monthly_basic
       - start_date
-    EventEnum:
-      enum:
-      - open
-      - close
-      type: string
-      description: |-
-        * `open` - open
-        * `close` - close
+    ExpenseInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+          nullable: true
+        expense_date:
+          type: string
+          format: date
+        payee:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+        account:
+          type: integer
+        amount:
+          type: string
+          minLength: 1
+          maxLength: 30
+        pay_from:
+          type: integer
+          nullable: true
+        petty_fund:
+          type: integer
+          nullable: true
+        receipt_ref:
+          type: string
+          default: ''
+          maxLength: 100
+        no_receipt_reason:
+          type: string
+          default: ''
+          maxLength: 300
+        wht_rule:
+          type: integer
+          nullable: true
+      required:
+      - account
+      - amount
+      - company
+      - expense_date
+      - payee
+    FinanceReasonInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
     FiscalPeriod:
       type: object
       properties:
@@ -11921,6 +17026,32 @@ components:
       required:
       - company
       - year
+    FundInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        account:
+          type: integer
+        custodian:
+          type: integer
+        float_amount:
+          type: string
+          minLength: 1
+          maxLength: 30
+        branch:
+          type: integer
+          nullable: true
+      required:
+      - account
+      - company
+      - custodian
+      - float_amount
+      - name
     History:
       type: object
       properties:
@@ -11939,6 +17070,10 @@ components:
         sku:
           type: string
           readOnly: true
+        packaging_id:
+          type: integer
+          readOnly: true
+          nullable: true
         min_quantity:
           type: string
           format: decimal
@@ -11981,6 +17116,7 @@ components:
       - id
       - method
       - min_quantity
+      - packaging_id
       - price
       - price_list
       - price_list_name
@@ -11988,6 +17124,108 @@ components:
       - sku
       - value
       - variant
+    HoldInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        variant:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        reason_code:
+          type: string
+          minLength: 1
+          maxLength: 12
+        batch:
+          type: integer
+          nullable: true
+        location:
+          type: integer
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - branch
+      - company
+      - quantity
+      - reason_code
+      - variant
+    HoldLimitInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        limit:
+          type: string
+          nullable: true
+          maxLength: 24
+      required:
+      - company
+      - limit
+    HoldReleaseInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        hold_ref:
+          type: string
+          minLength: 1
+          maxLength: 40
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        quantity:
+          type: string
+          nullable: true
+          maxLength: 24
+        second_person:
+          type: integer
+          nullable: true
+      required:
+      - company
+      - hold_ref
+      - reason
+    HookInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 500
+        event_types:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - company
+      - url
+    ImportInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        kind:
+          type: string
+          minLength: 1
+        file:
+          type: string
+          format: binary
+      required:
+      - company
+      - file
+      - kind
     ImportRequest:
       type: object
       properties:
@@ -12032,6 +17270,48 @@ components:
       - id
       - role_a
       - role_b
+    InspectReceiptInRequest:
+      type: object
+      properties:
+        plan:
+          type: integer
+      required:
+      - plan
+    InspectionInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        plan:
+          type: integer
+        variant:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 30
+        source_type:
+          type: string
+          default: ''
+          maxLength: 30
+        source_id:
+          type: string
+          default: ''
+          maxLength: 40
+        batch:
+          type: integer
+          nullable: true
+        supplier:
+          type: integer
+          nullable: true
+      required:
+      - branch
+      - company
+      - plan
+      - quantity
+      - variant
     InventoryAccountsRequest:
       type: object
       properties:
@@ -12187,6 +17467,10 @@ components:
         sku:
           type: string
           readOnly: true
+        packaging_id:
+          type: integer
+          readOnly: true
+          nullable: true
         min_quantity:
           type: string
           format: decimal
@@ -12204,6 +17488,7 @@ components:
       required:
       - method
       - min_quantity
+      - packaging_id
       - sku
       - value
       - variant
@@ -12223,6 +17508,9 @@ components:
           format: decimal
           pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
           default: '1.0000'
+        packaging_id:
+          type: integer
+          nullable: true
       required:
       - method
       - value
@@ -12343,6 +17631,27 @@ components:
       - account_code
       - account_name
       - line_no
+    KeyInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        rate_per_minute:
+          type: integer
+          default: 60
+      required:
+      - company
+      - name
+      - scopes
     LandedCost:
       type: object
       properties:
@@ -12515,6 +17824,104 @@ components:
           maxLength: 500
       required:
       - reason
+    LeadActionInRequest:
+      type: object
+      properties:
+        to:
+          type: string
+          minLength: 1
+          default: ''
+          maxLength: 12
+        reason:
+          type: string
+          default: ''
+          maxLength: 300
+        title:
+          type: string
+          default: ''
+          maxLength: 200
+        expected_value:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 30
+        existing_customer:
+          type: integer
+          nullable: true
+    LeadInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          default: ''
+          maxLength: 40
+        email:
+          type: string
+          default: ''
+          maxLength: 254
+        source:
+          type: string
+          default: ''
+          maxLength: 60
+        confirm_duplicate:
+          type: boolean
+          default: false
+      required:
+      - company
+      - name
+    LeaveReqInRequest:
+      type: object
+      properties:
+        employee:
+          type: integer
+        leave_type:
+          type: integer
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        days:
+          type: string
+          minLength: 1
+          maxLength: 10
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - days
+      - employee
+      - end_date
+      - leave_type
+      - start_date
+    LeaveTypeInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        days_per_year:
+          type: string
+          minLength: 1
+          maxLength: 10
+        is_paid:
+          type: boolean
+          default: true
+      required:
+      - company
+      - days_per_year
+      - name
     LoginRequest:
       type: object
       properties:
@@ -12627,6 +18034,56 @@ components:
       - company
       - earn_points
       - per_amount
+    ManualJournalInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+          nullable: true
+        entry_date:
+          type: string
+          format: date
+        memo:
+          type: string
+          minLength: 1
+          maxLength: 500
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualLineInRequest'
+      required:
+      - client_key
+      - company
+      - entry_date
+      - lines
+      - memo
+    ManualLineInRequest:
+      type: object
+      properties:
+        account:
+          type: integer
+        debit:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 30
+        credit:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 30
+        description:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - account
     MatchedOnEnum:
       enum:
       - barcode
@@ -12745,6 +18202,60 @@ components:
         * `transfer` - Transfer
         * `adjustment` - Adjustment
         * `reversal` - Reversal
+    MrpRunInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - branch
+      - client_key
+      - company
+    NcrCloseInRequest:
+      type: object
+      properties:
+        disposition:
+          type: string
+          minLength: 1
+          maxLength: 20
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - disposition
+    NcrInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        severity:
+          type: string
+          minLength: 1
+          default: minor
+          maxLength: 10
+        variant:
+          type: integer
+          nullable: true
+        supplier:
+          type: integer
+          nullable: true
+      required:
+      - branch
+      - company
+      - description
     NoteRequest:
       type: object
       properties:
@@ -12830,6 +18341,42 @@ components:
       - period
       - prefix
       - reset
+    OppInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        customer:
+          type: integer
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        expected_value:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 30
+      required:
+      - company
+      - customer
+      - title
+    OppQuoteInRequest:
+      type: object
+      properties:
+        branch:
+          type: integer
+        valid_until:
+          type: string
+          format: date
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteLineInRequest'
+      required:
+      - branch
+      - lines
+      - valid_until
     Order:
       type: object
       properties:
@@ -12998,8 +18545,37 @@ components:
           format: decimal
           pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
           readOnly: true
+        packaging_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        packaging_name:
+          type: string
+          readOnly: true
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        pack_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        pack_unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
       required:
+      - factor
       - line_no
+      - pack_quantity
+      - pack_unit_cost
+      - packaging_id
+      - packaging_name
       - product_name
       - quantity
       - received_quantity
@@ -13021,6 +18597,11 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        packaging:
+          type: integer
+          nullable: true
+          description: Pack bought; quantity and unit_cost then count packs. Omit
+            for the base unit.
       required:
       - quantity
       - unit_cost
@@ -13074,6 +18655,101 @@ components:
           maxLength: 300
       required:
       - packages
+    Packaging:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        company:
+          type: integer
+          readOnly: true
+        variant:
+          type: integer
+        variant_sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        code:
+          type: string
+          maxLength: 40
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        barcode_code:
+          type: string
+          readOnly: true
+        purchase_allowed:
+          type: boolean
+        sales_allowed:
+          type: boolean
+        default_sales:
+          type: boolean
+        default_purchase:
+          type: boolean
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - barcode_code
+      - code
+      - company
+      - created_at
+      - factor
+      - id
+      - name
+      - variant
+      - variant_sku
+    PackagingRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        barcode:
+          type: string
+          writeOnly: true
+          description: Optional scan code for the pack; it must be unique like any
+            barcode.
+          maxLength: 64
+        reason:
+          type: string
+          writeOnly: true
+          description: Required when the pack size (factor) changes; kept in the audit
+            trail.
+          maxLength: 500
+        purchase_allowed:
+          type: boolean
+        sales_allowed:
+          type: boolean
+        default_sales:
+          type: boolean
+        default_purchase:
+          type: boolean
+        is_active:
+          type: boolean
+      required:
+      - code
+      - factor
+      - name
+      - variant
     PaginatedAccountList:
       type: object
       required:
@@ -13787,6 +19463,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Organisation'
+    PaginatedPackagingList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Packaging'
     PaginatedPayRunList:
       type: object
       required:
@@ -14661,8 +20360,6 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-        is_active:
-          type: boolean
     PatchedBrandRequest:
       type: object
       properties:
@@ -14722,6 +20419,11 @@ components:
             type: string
             minLength: 1
             maxLength: 60
+        approval_escalation_hours:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
         is_active:
           type: boolean
     PatchedCustomerRequest:
@@ -14801,6 +20503,45 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        is_active:
+          type: boolean
+    PatchedPackagingRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        barcode:
+          type: string
+          writeOnly: true
+          description: Optional scan code for the pack; it must be unique like any
+            barcode.
+          maxLength: 64
+        reason:
+          type: string
+          writeOnly: true
+          description: Required when the pack size (factor) changes; kept in the audit
+            trail.
+          maxLength: 500
+        purchase_allowed:
+          type: boolean
+        sales_allowed:
+          type: boolean
+        default_sales:
+          type: boolean
+        default_purchase:
+          type: boolean
         is_active:
           type: boolean
     PatchedProductRequest:
@@ -14935,6 +20676,8 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+        allows_fraction:
+          type: boolean
         is_active:
           type: boolean
     PatchedUserRequest:
@@ -15508,6 +21251,17 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        delivered_to:
+          type: string
+          readOnly: true
+        delivery_note:
+          type: string
+          readOnly: true
         closing_note:
           type: string
           readOnly: true
@@ -15528,7 +21282,10 @@ components:
       - company
       - created_at
       - customer_name
+      - delivered_at
+      - delivered_to
       - delivery_address
+      - delivery_note
       - dispatched_at
       - id
       - lines
@@ -15550,6 +21307,40 @@ components:
           maxLength: 500
       required:
       - reason
+    PlanInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        source_type:
+          type: string
+          minLength: 1
+          default: goods_receipt
+          maxLength: 20
+        variant:
+          type: integer
+          nullable: true
+        criteria:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - code
+      - company
+      - criteria
+      - name
     PostingAccountsRequest:
       type: object
       properties:
@@ -16050,6 +21841,32 @@ components:
         * `in_progress` - In progress
         * `completed` - Completed
         * `cancelled` - Cancelled
+    ProfileInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        supplier:
+          type: integer
+        contact_person:
+          type: string
+          default: ''
+          maxLength: 120
+        tax_id:
+          type: string
+          default: ''
+          maxLength: 60
+        category:
+          type: string
+          default: ''
+          maxLength: 80
+        notes:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - company
+      - supplier
     PurchasingReasonRequest:
       type: object
       properties:
@@ -16339,6 +22156,23 @@ components:
       - customer_name
       - lines
       - valid_until
+    QuoteLineInRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          nullable: true
+      required:
+      - quantity
+      - variant
     QuoteReasonRequest:
       type: object
       properties:
@@ -16346,6 +22180,15 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+      required:
+      - reason
+    ReasonInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
       required:
       - reason
     ReasonRequest:
@@ -16356,6 +22199,34 @@ components:
           minLength: 1
           maxLength: 500
       required:
+      - reason
+    RecallCloseInRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - note
+    RecallInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        batches:
+          type: array
+          items:
+            type: integer
+          maxItems: 200
+          minItems: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - batches
+      - company
       - reason
     Receipt:
       type: object
@@ -16520,13 +22391,42 @@ components:
           description: How much of this line is already on a supplier bill (so the
             bill form offers only what is left).
           readOnly: true
+        packaging_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        packaging_name:
+          type: string
+          readOnly: true
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        pack_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        pack_unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
       required:
       - batch
       - batch_number
       - billed
+      - factor
       - id
       - line_no
       - ordered_unit_cost
+      - pack_quantity
+      - pack_unit_cost
+      - packaging_id
+      - packaging_name
       - quantity
       - sku
       - unit_cost
@@ -16553,6 +22453,11 @@ components:
           type: string
           format: date
           nullable: true
+        packaging:
+          type: integer
+          nullable: true
+          description: Pack received; quantity and unit_cost then count packs. Omit
+            for the base unit.
       required:
       - quantity
       - variant
@@ -16696,6 +22601,30 @@ components:
       - status
       - terminal
       - terminal_code
+    ReleaseInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        source_type:
+          type: string
+          minLength: 1
+          maxLength: 40
+        source_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        reason:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - branch
+      - company
+      - source_id
+      - source_type
     ReorderLevel:
       type: object
       properties:
@@ -16725,10 +22654,14 @@ components:
           pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
           readOnly: true
           nullable: true
+        lead_time_days:
+          type: integer
+          readOnly: true
       required:
       - branch
       - company
       - id
+      - lead_time_days
       - min_quantity
       - reorder_quantity
       - sku
@@ -16750,10 +22683,148 @@ components:
           type: string
           nullable: true
           maxLength: 24
+        lead_time_days:
+          type: integer
+          maximum: 365
+          minimum: 0
+          nullable: true
       required:
       - branch
       - company
       - min_quantity
+      - variant
+    RepInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        user:
+          type: integer
+        rate_percent:
+          type: string
+          minLength: 1
+          maxLength: 20
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - company
+      - rate_percent
+      - user
+    ReplenishInRequest:
+      type: object
+      properties:
+        from_account:
+          type: integer
+        entry_date:
+          type: string
+          format: date
+      required:
+      - entry_date
+      - from_account
+    ReportScheduleInRequest:
+      type: object
+      properties:
+        definition:
+          type: integer
+        frequency:
+          type: string
+          minLength: 1
+          maxLength: 10
+        first_run:
+          type: string
+          format: date
+        file_format:
+          type: string
+          minLength: 1
+          default: xlsx
+          maxLength: 5
+      required:
+      - definition
+      - first_run
+      - frequency
+    RequisitionInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+        from_suggestions:
+          type: boolean
+          default: false
+        days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 30
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionLineInRequest'
+      required:
+      - branch
+      - client_key
+      - company
+    RequisitionLineInRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+      required:
+      - quantity
+      - variant
+    ReserveInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        branch:
+          type: integer
+        source_type:
+          type: string
+          minLength: 1
+          maxLength: 40
+        source_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReserveLineInRequest'
+      required:
+      - branch
+      - company
+      - lines
+      - source_id
+      - source_type
+    ReserveLineInRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        batch:
+          type: integer
+          nullable: true
+      required:
+      - quantity
       - variant
     ResetEnum:
       enum:
@@ -16765,6 +22836,67 @@ components:
         * `never` - Never
         * `yearly` - Yearly
         * `monthly` - Monthly
+    RestoreInRequest:
+      type: object
+      properties:
+        backup:
+          type: integer
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - backup
+      - reason
+    ResultInRequest:
+      type: object
+      properties:
+        results:
+          type: object
+          additionalProperties: {}
+        notes:
+          type: string
+          default: ''
+          maxLength: 500
+        severity:
+          type: string
+          minLength: 1
+          default: minor
+          maxLength: 10
+        location:
+          type: integer
+          nullable: true
+      required:
+      - results
+    RetentionInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        category:
+          type: string
+          minLength: 1
+          maxLength: 60
+        retain_days:
+          type: integer
+          minimum: 1
+      required:
+      - category
+      - company
+      - retain_days
+    RetireInRequest:
+      type: object
+      properties:
+        'on':
+          type: string
+          format: date
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - 'on'
+      - reason
     Return:
       type: object
       properties:
@@ -16966,6 +23098,40 @@ components:
           format: date
       required:
       - reason
+    ReviseComponentInRequest:
+      type: object
+      properties:
+        variant:
+          type: integer
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        scrap_percent:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 12
+      required:
+      - quantity
+      - variant
+    ReviseInRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        output_quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+        requires_quality_check:
+          type: boolean
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviseComponentInRequest'
     Role:
       type: object
       properties:
@@ -17010,6 +23176,13 @@ components:
         branch:
           type: integer
           nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+          maxLength: 300
         created_at:
           type: string
           format: date-time
@@ -17035,6 +23208,13 @@ components:
         branch:
           type: integer
           nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+          maxLength: 300
       required:
       - company
       - role
@@ -17059,6 +23239,37 @@ components:
           type: boolean
       required:
       - name
+    RouteInRequest:
+      type: object
+      properties:
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteStepInRequest'
+      required:
+      - steps
+    RouteStepInRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        work_centre:
+          type: integer
+        setup_minutes:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 20
+        run_minutes_per_unit:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 20
+      required:
+      - name
+      - work_centre
     RuleSet:
       type: object
       properties:
@@ -17203,6 +23414,25 @@ components:
       - basic_account
       - name
       - valid_from
+    RunInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - company
+      - period_end
+      - period_start
     Sale:
       type: object
       properties:
@@ -17352,7 +23582,25 @@ components:
           maxLength: 10
         price_differs:
           type: boolean
+        packaging_id:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          nullable: true
+        packaging_name:
+          type: string
+          maxLength: 80
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        base_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
       required:
+      - base_quantity
       - id
       - line_no
       - net_amount
@@ -17386,6 +23634,17 @@ components:
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
           default: '0.0000'
+        packaging:
+          type: integer
+          nullable: true
+          description: Pack sold; omit for the base unit.
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          nullable: true
+          description: Pack size the till saw; the sale is refused if the office has
+            changed it.
       required:
       - quantity
       - variant
@@ -17393,7 +23652,7 @@ components:
       type: object
       properties:
         method:
-          $ref: '#/components/schemas/PaymentMethodEnum'
+          $ref: '#/components/schemas/SalePaymentMethodEnum'
         amount:
           type: string
           format: decimal
@@ -17404,6 +23663,18 @@ components:
       required:
       - amount
       - method
+    SalePaymentMethodEnum:
+      enum:
+      - cash
+      - card
+      - transfer
+      - points
+      type: string
+      description: |-
+        * `cash` - Cash
+        * `card` - Card
+        * `transfer` - Bank transfer
+        * `points` - Loyalty points
     SalesInvoice:
       type: object
       properties:
@@ -17642,6 +23913,13 @@ components:
         quotation_reference:
           type: string
           readOnly: true
+        hold_reasons:
+          type: string
+          readOnly: true
+        sales_rep:
+          type: integer
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -17659,6 +23937,7 @@ components:
       - customer_id
       - customer_name
       - customer_phone
+      - hold_reasons
       - id
       - lines
       - memo
@@ -17667,6 +23946,7 @@ components:
       - quotation
       - quotation_reference
       - reference
+      - sales_rep
       - status
       - subtotal
       - tax_total
@@ -17708,6 +23988,9 @@ components:
         promised_date:
           type: string
           format: date
+          nullable: true
+        sales_rep:
+          type: integer
           nullable: true
       required:
       - branch
@@ -17853,6 +24136,29 @@ components:
       - product_name
       - sku
       - variant
+    ScheduleInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        asset:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        interval_days:
+          type: integer
+          minimum: 1
+        first_due:
+          type: string
+          format: date
+      required:
+      - asset
+      - company
+      - first_due
+      - interval_days
+      - name
     Session:
       type: object
       properties:
@@ -17933,6 +24239,14 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        closed_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        approved_by:
+          type: integer
+          readOnly: true
+          nullable: true
         counted_cash:
           type: string
           format: decimal
@@ -17951,6 +24265,10 @@ components:
           pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
           readOnly: true
           nullable: true
+        variance_entry_id:
+          type: integer
+          readOnly: true
+          nullable: true
         expected_now:
           type: string
           readOnly: true
@@ -17961,11 +24279,13 @@ components:
           type: string
           readOnly: true
       required:
+      - approved_by
       - branch
       - cashier
       - cashier_name
       - close_note
       - closed_at
+      - closed_by
       - company
       - counted_cash
       - expected_cash
@@ -17977,6 +24297,7 @@ components:
       - terminal
       - terminal_code
       - variance
+      - variance_entry_id
     ShipLineInRequest:
       type: object
       properties:
@@ -18025,6 +24346,26 @@ components:
       - lines
       - to_branch
       - transit_location
+    StageInRequest:
+      type: object
+      properties:
+        stage:
+          type: string
+          minLength: 1
+          maxLength: 12
+        notes:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - stage
+    StepReasonInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
     StockLocation:
       type: object
       description: |-
@@ -18254,6 +24595,9 @@ components:
         service_user:
           type: integer
           nullable: true
+        delivery_income:
+          type: integer
+          nullable: true
       required:
       - company
       - enabled
@@ -18327,6 +24671,35 @@ components:
       - company
       - id
       - name
+    SupplierContractInRequest:
+      type: object
+      properties:
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 60
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        terms:
+          type: string
+          default: ''
+          maxLength: 1000
+        value:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 30
+        document_id:
+          type: integer
+          nullable: true
+      required:
+      - reference
+      - start_date
     SupplierCreateRequest:
       type: object
       properties:
@@ -18361,6 +24734,87 @@ components:
       - code
       - company
       - name
+    SupplierDocInRequest:
+      type: object
+      properties:
+        doc_type:
+          type: string
+          minLength: 1
+          maxLength: 60
+        number:
+          type: string
+          default: ''
+          maxLength: 80
+        issued_on:
+          type: string
+          format: date
+          nullable: true
+        expires_on:
+          type: string
+          format: date
+          nullable: true
+        document_id:
+          type: integer
+          nullable: true
+      required:
+      - doc_type
+    SupplierReasonInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
+    SupplierReturnInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        receipt:
+          type: integer
+        client_key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        from_location:
+          type: integer
+          nullable: true
+        release_hold_ref:
+          type: string
+          default: ''
+          maxLength: 40
+        second_person:
+          type: integer
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierReturnLineInRequest'
+      required:
+      - client_key
+      - company
+      - lines
+      - reason
+      - receipt
+    SupplierReturnLineInRequest:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          minimum: 1
+        quantity:
+          type: string
+          minLength: 1
+          maxLength: 24
+      required:
+      - line_no
+      - quantity
     SyncSaleInRequest:
       type: object
       properties:
@@ -18376,6 +24830,12 @@ components:
         customer:
           type: integer
           nullable: true
+        redeem_points:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Loyalty points spent on this sale; the server turns them into
+            a payment at the company's point value.
         lines:
           type: array
           items:
@@ -18399,15 +24859,44 @@ components:
             $ref: '#/components/schemas/SyncSaleInRequest'
       required:
       - sales
+    SyncShiftEventEventEnum:
+      enum:
+      - open
+      - close
+      - cash_in
+      - cash_out
+      type: string
+      description: |-
+        * `open` - open
+        * `close` - close
+        * `cash_in` - cash_in
+        * `cash_out` - cash_out
     SyncShiftEventRequest:
       type: object
       properties:
         event:
-          $ref: '#/components/schemas/EventEnum'
+          $ref: '#/components/schemas/SyncShiftEventEventEnum'
         client_shift_id:
           type: string
           minLength: 1
           maxLength: 64
+        client_move_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        reason:
+          type: string
+          default: ''
+          maxLength: 255
+        approver:
+          type: integer
+          nullable: true
+          description: Second person approving a close whose difference is above the
+            company limit.
         cashier:
           type: integer
         at:
@@ -18439,6 +24928,123 @@ components:
             $ref: '#/components/schemas/SyncShiftEventRequest'
       required:
       - events
+    SyncTillEventEventEnum:
+      enum:
+      - hold
+      - recall
+      - discard
+      - line_void
+      - reprint
+      type: string
+      description: |-
+        * `hold` - hold
+        * `recall` - recall
+        * `discard` - discard
+        * `line_void` - line_void
+        * `reprint` - reprint
+    SyncTillEventRequest:
+      type: object
+      description: 'One thing the till did that is not a sale or a shift: a hold,
+        recall or discard of a held sale, a line removed before payment, or a receipt
+        reprint.'
+      properties:
+        event:
+          $ref: '#/components/schemas/SyncTillEventEventEnum'
+        client_event_id:
+          type: string
+          minLength: 1
+          description: The hold id for hold/recall/discard; any unique id for line_void
+            and reprint.
+          maxLength: 64
+        cashier:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        customer:
+          type: integer
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 255
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        reprice:
+          type: boolean
+          default: false
+          description: 'recall: take today''s prices (the cashier accepted). Otherwise
+            the held prices are kept and differences are warned about.'
+        variant:
+          type: integer
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          nullable: true
+        reason:
+          type: string
+          default: ''
+          maxLength: 255
+        receipt_no:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+      - at
+      - cashier
+      - client_event_id
+      - event
+    SyncTillEventsBatchRequest:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncTillEventRequest'
+      required:
+      - events
+    TaxRuleInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 12
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        rate_percent:
+          type: string
+          minLength: 1
+          maxLength: 12
+        effective_from:
+          type: string
+          format: date
+        source_note:
+          type: string
+          minLength: 1
+          maxLength: 500
+        account:
+          type: integer
+          nullable: true
+      required:
+      - company
+      - effective_from
+      - kind
+      - name
+      - rate_percent
+      - source_note
     Terminal:
       type: object
       properties:
@@ -18496,6 +25102,47 @@ components:
       - company
       - name
       - stock_location
+    TillRulesRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        shift_variance_limit:
+          type: string
+          nullable: true
+          description: A drawer difference above this needs a second person to approve
+            the close. Empty = not enforced.
+        loyalty_value_per_point:
+          type: string
+          minLength: 1
+          default: '0'
+          description: Money one point is worth at the till. 0 switches redemption
+            off.
+        loyalty_offline_daily_cap:
+          type: string
+          minLength: 1
+          default: '0'
+          description: Most points one till may redeem a day. 0 allows none.
+      required:
+      - company
+    TrainingInRequest:
+      type: object
+      properties:
+        employee:
+          type: integer
+        course:
+          type: integer
+        completed_on:
+          type: string
+          format: date
+        certificate_ref:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - completed_on
+      - course
+      - employee
     Transfer:
       type: object
       properties:
@@ -18685,6 +25332,8 @@ components:
         name:
           type: string
           maxLength: 80
+        allows_fraction:
+          type: boolean
         is_active:
           type: boolean
         created_at:
@@ -18710,6 +25359,8 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+        allows_fraction:
+          type: boolean
         is_active:
           type: boolean
       required:
@@ -18723,6 +25374,48 @@ components:
           type: integer
       required:
       - unread
+    UploadInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        file:
+          type: string
+          format: binary
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category:
+          type: string
+          minLength: 1
+          maxLength: 60
+        branch:
+          type: integer
+          nullable: true
+        allowed_roles:
+          type: string
+          default: ''
+        linked_type:
+          type: string
+          default: ''
+          maxLength: 40
+        linked_id:
+          type: string
+          default: ''
+          maxLength: 40
+        document:
+          type: integer
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - category
+      - company
+      - file
+      - title
     User:
       type: object
       properties:
@@ -18750,6 +25443,29 @@ components:
       - email
       - id
       - mfa_enabled
+    VacancyInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 2000
+        openings:
+          type: integer
+          minimum: 1
+          default: 1
+        branch:
+          type: integer
+          nullable: true
+      required:
+      - company
+      - title
     Valuation:
       type: object
       properties:
@@ -18835,6 +25551,28 @@ components:
         * `standard` - Standard rate
         * `zero` - Zero-rated
         * `exempt` - Exempt
+    VoidReportRow:
+      type: object
+      properties:
+        cashier:
+          type: integer
+        cashier_name:
+          type: string
+        line_voids:
+          type: integer
+        line_void_value:
+          type: string
+        sale_voids:
+          type: integer
+        sale_void_value:
+          type: string
+      required:
+      - cashier
+      - cashier_name
+      - line_void_value
+      - line_voids
+      - sale_void_value
+      - sale_voids
     VoidSaleRequest:
       type: object
       properties:
@@ -19085,6 +25823,113 @@ components:
           maxLength: 500
       required:
       - reason
+    WorkCentreInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        hourly_rate:
+          type: string
+          minLength: 1
+          maxLength: 30
+        hours_per_day:
+          type: string
+          minLength: 1
+          default: '8'
+          maxLength: 10
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - code
+      - company
+      - hourly_rate
+      - name
+    WorkOrderInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        asset:
+          type: integer
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        assigned_to:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - asset
+      - company
+      - description
+    WorkOrderStepInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+        assigned_to:
+          type: string
+          default: ''
+          maxLength: 120
+        outcome:
+          type: string
+          default: ''
+          maxLength: 1000
+        labour_cost:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 30
+        parts_cost:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 30
+        downtime_hours:
+          type: string
+          minLength: 1
+          default: '0'
+          maxLength: 30
+    WorkflowReopenInRequest:
+      type: object
+      properties:
+        doc_type:
+          type: string
+          minLength: 1
+          maxLength: 40
+        doc_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          default: '0.0000'
+      required:
+      - doc_id
+      - doc_type
+      - reason
     WorkflowStatusEnum:
       enum:
       - draft
@@ -19125,7 +25970,43 @@ components:
       - end_date
       - retained_earnings
       - start_date
+    ZoneInRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        fee:
+          type: string
+          minLength: 1
+          maxLength: 30
+        areas:
+          type: string
+          default: ''
+          maxLength: 500
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - company
+      - fee
+      - name
+    _CoRequest:
+      type: object
+      properties:
+        company:
+          type: integer
+      required:
+      - company
   securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Authorization: Api-Key <prefix>.<secret>'
     cookieAuth:
       type: apiKey
       in: cookie

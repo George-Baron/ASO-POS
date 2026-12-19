@@ -83,7 +83,7 @@ def _type_of(doc) -> DocumentType:
     return dt
 
 
-def _apply(doc, to: str, *, actor, reason: str = "", approval_request_id: int | None = None, internal: bool = False) -> None:
+def _apply(doc, to: str, *, actor, reason: str = "", approval_request_id: int | None = None, internal: bool = False, reopen: bool = False) -> None:
     dt = _type_of(doc)
     if to not in ALL_STATUSES:
         raise ValidationFailure(f"Unknown status {to!r}.", code="unknown_status")
@@ -94,11 +94,13 @@ def _apply(doc, to: str, *, actor, reason: str = "", approval_request_id: int | 
             raise Conflict(f"This document is now {locked.status}; reload it and try again.", code="stale_document")
         current = locked.status
         if not internal:
+            if (current, to) == (wf.APPROVED, wf.DRAFT):
+                raise Conflict("An approved document is locked. Ask for it to be reopened; that needs approval.", code="approval_only")
             if to in _APPROVAL_TARGETS:
                 raise Conflict(f"{to} is set by the approval process, not by hand.", code="approval_only")
             if (current, to) in _ENGINE_ONLY_EDGES:
                 raise Conflict("Cancel the pending approval request instead.", code="approval_only")
-        if to not in dt.transitions.get(current, frozenset()):
+        if not (reopen and current == wf.APPROVED and to == wf.DRAFT) and to not in dt.transitions.get(current, frozenset()):
             raise Conflict(f"A {dt.name} cannot go from {current} to {to}.", code="invalid_transition",
                            extra={"from": current, "to": to, "allowed": sorted(dt.transitions.get(current, ()))})
         perm = dt.permissions.get(to)
@@ -106,8 +108,12 @@ def _apply(doc, to: str, *, actor, reason: str = "", approval_request_id: int | 
             rbac.require_perm(actor, perm, doc.company_id, doc.branch_id)
         doc.status = to
         doc._workflow_ok = True
+        fields = ["status"]
+        if reopen:
+            doc.version = (doc.version or 1) + 1
+            fields.append("version")
         try:
-            doc.save(update_fields=["status"])
+            doc.save(update_fields=fields)
         except Exception:
             doc.status = original
             raise
@@ -158,9 +164,41 @@ def request_approval(doc, *, actor: User, amount: Decimal, summary: str = "", cu
         raise
 
 
+REOPEN_SUFFIX = ".reopen"
+
+
+def request_reopen(doc, *, actor: User, amount: Decimal, reason: str, currency: str = "NGN") -> ApprovalRequest:
+    """An approved document is locked. To change it, ask for it to be reopened as a new version: that is an approval request
+    of its own (document type ``<type>.reopen``), so it needs its own policy and a different approver. Until it is approved
+    the document stays approved and untouched."""
+    dt = _type_of(doc)
+    if not (reason or "").strip():
+        raise ValidationFailure("A reason is required to reopen an approved document.", code="reason_required")
+    if doc.status != wf.APPROVED:
+        raise Conflict(f"Only an approved document can be reopened; this one is {doc.status}.", code="invalid_transition")
+    company = Company.objects.unscoped().get(pk=doc.company_id)
+    req = approvals.submit(actor=actor, company=company, branch=doc.branch, doc_type=dt.name + REOPEN_SUFFIX,
+                           doc_id=str(doc.pk), amount=Decimal(amount), summary=f"Reopen v{doc.version}: {reason.strip()[:250]}", currency=currency)
+    audit.record(action=f"{dt.name}.reopen_requested", actor=actor, obj=doc, extra={"reason": reason.strip()[:500], "approval": req.reference})
+    return req
+
+
 # --- approval outcomes arrive as events and move the document ----------------------------------------------
 def _on_approval(payload: dict, to: str) -> None:
-    dt = _registry.get(payload.get("doc_type", ""))
+    raw = payload.get("doc_type", "")
+    if raw.endswith(REOPEN_SUFFIX):
+        dt0 = _registry.get(raw[: -len(REOPEN_SUFFIX)])
+        if dt0 is None or to != wf.APPROVED:
+            return  # a refused or cancelled reopen leaves the document approved
+        try:
+            doc = dt0.model.objects.unscoped().select_for_update().get(pk=payload["doc_id"])
+        except (dt0.model.DoesNotExist, ValueError):
+            return
+        if doc.status == wf.APPROVED:
+            _apply(doc, wf.DRAFT, actor=User.objects.filter(pk=payload.get("actor_id")).first(), internal=True, reopen=True,
+                   reason="Reopened by approved request", approval_request_id=payload.get("request_id"))
+        return
+    dt = _registry.get(raw)
     if dt is None:
         return  # an approval for something the workflow does not own
     try:

@@ -25,6 +25,7 @@ class SalesInvoice(AppendOnlyModel):
     due_date = models.DateField()
     client_key = models.CharField(max_length=64)
     request_hash = models.CharField(max_length=64)
+    sales_rep = models.ForeignKey("core.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     memo = models.CharField(max_length=500, blank=True)
     subtotal = models.DecimalField(max_digits=20, decimal_places=4)
     tax_total = models.DecimalField(max_digits=20, decimal_places=4)

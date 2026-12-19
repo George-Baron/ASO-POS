@@ -12,7 +12,8 @@ from apps.core.models.appendonly import AppendOnlyModel
 from apps.core.models.scoping import ScopedModel
 from apps.core.models.tenancy import TimeStamped
 
-METHODS = [("cash", "Cash"), ("card", "Card"), ("transfer", "Bank transfer")]
+METHODS = [("cash", "Cash"), ("card", "Card"), ("transfer", "Bank transfer")]  # what a cashier may tender
+STORED_METHODS = [*METHODS, ("points", "Loyalty points")]  # points are never tendered: the server adds them from redeem_points
 
 
 class Terminal(ScopedModel, TimeStamped):
@@ -49,6 +50,10 @@ class SalesSettings(ScopedModel, TimeStamped):
     # (standard -> vat_rate, zero-rated and exempt -> 0) and ignores whatever rate a till sends. Prices are exclusive of VAT.
     vat_enabled = models.BooleanField(default=False)
     vat_rate = models.DecimalField(max_digits=7, decimal_places=4, default=Decimal("7.5"))
+    # Till rules the company types in. None of these has a built-in value: nothing set means the rule is off (fail closed).
+    shift_variance_limit = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)  # above this a second person must approve a close; empty = not enforced
+    loyalty_value_per_point = models.DecimalField(max_digits=20, decimal_places=4, default=0)  # money one point is worth at the till; 0 = redemption off
+    loyalty_offline_daily_cap = models.PositiveIntegerField(default=0)  # most points one terminal may redeem per day; 0 = none allowed
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(max_discount_percent__gte=0, max_discount_percent__lte=100), name="discount_limit_range"),
@@ -70,6 +75,9 @@ class PostingAccounts(ScopedModel, TimeStamped):
     inventory = models.ForeignKey("accounting.Account", on_delete=models.PROTECT, related_name="+")
     # What customers owe us. Optional until customer invoices are used; set on its own, not with the six till accounts.
     receivable = models.ForeignKey("accounting.Account", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    # Optional till accounts, set on their own: where a drawer difference goes, and the liability points redeemed are paid from.
+    cash_over_short = models.ForeignKey("accounting.Account", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    loyalty_liability = models.ForeignKey("accounting.Account", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
 
 class Sale(AppendOnlyModel):
@@ -84,6 +92,8 @@ class Sale(AppendOnlyModel):
     sold_at = models.DateTimeField()  # when the till made the sale
     request_hash = models.CharField(max_length=64)
     cashier = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    sales_rep = models.ForeignKey("core.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")  # whose sale it counts as, for commission
+    redeemed_points = models.PositiveIntegerField(default=0)  # loyalty points spent on this sale (paid as a "points" payment)
     customer_id = models.BigIntegerField(null=True, blank=True)  # a loose link: sales never imports customers; the loyalty side checks it
     currency = models.CharField(max_length=3)
     subtotal = models.DecimalField(max_digits=20, decimal_places=4)  # before tax
@@ -119,6 +129,12 @@ class SaleLine(AppendOnlyModel):
     price_source = models.CharField(max_length=10, default="till")  # "list" (server price) or "till" (till's own price)
     price_differs = models.BooleanField(default=False)  # the till charged a different price than the list said
     discount_percent = models.DecimalField(max_digits=7, decimal_places=4, default=0)  # taken off unit_price x quantity before tax
+    # Packaging snapshot: quantity and unit_price are per pack; stock moved base_quantity base units (= quantity x factor).
+    # Frozen here so a later pack-size or price edit never changes what this line says.
+    packaging_id = models.BigIntegerField(null=True, blank=True)  # plain id: sales reads catalog only through selectors
+    packaging_name = models.CharField(max_length=80, blank=True)  # the pack name, or the unit name when sold by the base unit
+    factor = models.DecimalField(max_digits=20, decimal_places=4, default=1)
+    base_quantity = models.DecimalField(max_digits=20, decimal_places=4)
 
     class Meta:
         ordering = ["sale_id", "line_no"]
@@ -128,12 +144,28 @@ class SaleLine(AppendOnlyModel):
         ]
 
 
+class SaleLineBatch(AppendOnlyModel):
+    """Which batches a batch-tracked line was taken from (chosen first-expiry-first-out). One line may span several batches."""
+
+    SCOPE_COMPANY = "sale_line__sale__company_id"
+    SCOPE_BRANCH = "sale_line__sale__branch_id"
+
+    sale_line = models.ForeignKey(SaleLine, on_delete=models.PROTECT, related_name="batches")
+    batch_id = models.BigIntegerField()  # plain id: sales reads catalog only through selectors
+    batch_number = models.CharField(max_length=60)
+    expiry_on = models.DateField(null=True, blank=True)
+    quantity = models.DecimalField(max_digits=20, decimal_places=4)  # base units
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(quantity__gt=0), name="salelinebatch_qty_positive")]
+
+
 class SalePayment(AppendOnlyModel):
     SCOPE_COMPANY = "sale__company_id"
     SCOPE_BRANCH = "sale__branch_id"
 
     sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="payments")
-    method = models.CharField(max_length=10, choices=METHODS)
+    method = models.CharField(max_length=10, choices=STORED_METHODS)
     amount = models.DecimalField(max_digits=20, decimal_places=4)
     reference = models.CharField(max_length=100, blank=True)
 

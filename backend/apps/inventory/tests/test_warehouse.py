@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from apps.accounting.tests.conftest import coa, period  # noqa: F401
-from apps.core.exceptions import Conflict, PermissionFailure, ValidationFailure
+from apps.core.exceptions import Conflict, DomainError, PermissionFailure, ValidationFailure
 from apps.core.models import ApprovalRequest
 from apps.core.services import approvals
 from apps.inventory.models import (
@@ -241,3 +241,16 @@ def test_counts_need_the_permission(make_user, grant, roles, company, branch_a, 
     grant(nobody, roles["viewer"], company)
     with pytest.raises(PermissionFailure):
         open_count(nobody, company, branch_a, loc_a1)
+
+
+def test_the_person_who_counted_cannot_approve_the_adjustment_their_count_created(boss, manager, company, branch_a, v1, v2, loc_a1, stock, policy, accounts, period, roles, grant):
+    grant(boss, roles["approver1"], company)  # the counter also holds the approver role
+    c, _ = open_count(boss, company, branch_a, loc_a1)
+    wh.enter_counts(actor=boss, count=c, entries=[cin(v1, "8"), cin(v2, "4")])
+    a = wh.finish_count(actor=boss, count=c).adjustment
+    req = ApprovalRequest.objects.unscoped().get(doc_type="stock_adjustment", doc_id=str(a.pk))
+    with pytest.raises(DomainError) as e:
+        approvals.decide(actor=boss, request_id=req.pk, decision="approve")
+    assert e.value.code == "sod_creator"
+    a.refresh_from_db()
+    assert a.status == "pending_approval" and qty(v1, loc_a1) == D(10)

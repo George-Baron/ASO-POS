@@ -38,6 +38,9 @@ class CatalogModel(ScopedModel, TimeStamped):
 class Unit(CatalogModel):
     code = models.CharField(max_length=20)
     name = models.CharField(max_length=80)
+    # Whether a quantity of this unit may have a fractional part (kilograms, litres: yes; pieces: no). The stock ledger
+    # is in this unit, so a pack that would turn into a fraction of a piece is refused when this is off.
+    allows_fraction = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:

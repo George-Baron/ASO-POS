@@ -35,6 +35,10 @@ class RoleAssignment(ScopedModel, TimeStamped):
     created_by = models.ForeignKey(
         User, null=True, on_delete=models.SET_NULL, related_name="+", editable=False
     )
+    # Temporary / delegated access: past ``expires_at`` the assignment grants nothing (it stays as history).
+    expires_at = models.DateTimeField(null=True, blank=True)
+    delegated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
+    reason = models.CharField(max_length=300, blank=True, default="")
 
     class Meta:
         constraints = [

@@ -1,7 +1,8 @@
 import { format, mulDiscounted, parse, percent } from "./decimal";
-import type { Variant } from "./store";
+import type { Pack, Variant } from "./store";
 
-export interface CartLine { variant: Variant; quantity: string; unitPrice: string | null; taxRate: string; discount: string }
+/** pack set: quantity and price count packs of that size; the factor is what the till saw, so the office can refuse a sale if the size has since changed. */
+export interface CartLine { variant: Variant; quantity: string; unitPrice: string | null; taxRate: string; discount: string; pack?: Pack }
 export interface Totals { lines: { net: string; tax: string }[]; subtotal: string; tax: string; total: string }
 
 /** Totals exactly as the server computes them: per line net = qty × price less the line discount, tax = net × rate%, each rounded to 4 places. */
@@ -20,4 +21,9 @@ export function totals(cart: CartLine[]): Totals {
 }
 
 /** New cart line at the cached list price; null when no list prices the item (the cashier must key one in). */
-export const newLine = (variant: Variant, quantity = "1", taxRate = "0", discount = "0"): CartLine => ({ variant, quantity, unitPrice: variant.price, taxRate, discount });
+export const newLine = (variant: Variant, quantity = "1", taxRate = "0", discount = "0", pack?: Pack): CartLine =>
+  ({ variant, quantity, unitPrice: pack ? pack.price : variant.price, taxRate, discount, ...(pack ? { pack } : {}) });
+
+/** Same item sold the same way at the same price merges into one line; a carton and a piece never merge. */
+export const sameLine = (l: CartLine, variant: Variant, pack?: Pack) =>
+  l.variant.id === variant.id && (l.pack?.id ?? null) === (pack?.id ?? null) && l.unitPrice === (pack ? pack.price : variant.price);

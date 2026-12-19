@@ -9,6 +9,8 @@ from .manufacturing import (
     ProductionReceipt,
     ProductionReceiptReversal,
     QualityCheck,
+    RouteStep,
+    WorkCentre,
 )
 
-__all__ = ["Bom", "BomComponent", "ManufacturingAccounts", "ProductionIssue", "ProductionOrder", "ProductionIssueReversal", "ProductionOrderComponent", "ProductionReceipt", "ProductionReceiptReversal", "QualityCheck"]
+__all__ = ["Bom", "BomComponent", "ManufacturingAccounts", "ProductionIssue", "ProductionOrder", "ProductionIssueReversal", "ProductionOrderComponent", "ProductionReceipt", "ProductionReceiptReversal", "QualityCheck", "RouteStep", "WorkCentre"]

@@ -56,7 +56,7 @@ function BillForm({ onDone, onCancel }: { onDone: () => Promise<void>; onCancel:
       {supplierId && open.length === 0 && !receipts.loading && <p className="muted">Nothing received from {sup?.name ?? "this supplier"} is waiting to be billed.</p>}
       {open.map((r) => (
         <fieldset key={r.id} style={{ margin: "12px 0" }}><legend>{r.reference}</legend>
-          <table><thead><tr><th></th><th>Item</th><th>Left to bill</th><th>Bill quantity</th><th>Price on invoice</th></tr></thead>
+          <table><thead><tr><th><span className="sr-only">Actions</span></th><th>Item</th><th>Left to bill</th><th>Bill quantity</th><th>Price on invoice</th></tr></thead>
             <tbody>{r.lines.filter((l) => Number(l.quantity) - Number(l.billed) > 0).map((l) => {
               const d = draft[l.id];
               return (<tr key={l.id}>
@@ -132,7 +132,7 @@ export function SupplierBillsPage() {
       {paying && <PayForm bill={paying} onDone={refresh} onCancel={() => setView("")} />}
       {can("purchasing.bill.create") && view === "" && <p><button onClick={() => setView("new")}>Enter a bill</button></p>}
       <table>
-        <thead><tr><th>Reference</th><th>Supplier</th><th>Invoice</th><th>Due</th><th>Total</th><th>Owing</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Reference</th><th>Supplier</th><th>Invoice</th><th>Due</th><th>Total</th><th>Owing</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {rows.map((b) => { const [t, cls] = STATUS[b.status] ?? [label(b.status), ""]; return (
             <tr key={b.id}><td>{b.reference}</td><td>{b.supplier_name}</td><td>{b.supplier_invoice_no}</td><td>{b.due_date}</td><td>{money(b.total)}</td><td>{money(b.outstanding)}</td>

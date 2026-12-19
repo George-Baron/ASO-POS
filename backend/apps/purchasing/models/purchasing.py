@@ -74,6 +74,12 @@ class PurchaseOrderLine(ScopedModel):
     quantity = models.DecimalField(max_digits=20, decimal_places=4)
     unit_cost = models.DecimalField(max_digits=20, decimal_places=4)
     received_quantity = models.DecimalField(max_digits=20, decimal_places=4, default=0)
+    # Packaging snapshot. quantity/unit_cost above stay in BASE units (the stock ledger's unit); these keep what was typed.
+    packaging_id = models.BigIntegerField(null=True, blank=True)  # plain id; null = bought by the base unit
+    packaging_name = models.CharField(max_length=80, blank=True)
+    factor = models.DecimalField(max_digits=20, decimal_places=4, default=1)
+    pack_quantity = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)
+    pack_unit_cost = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)
 
     class Meta:
         ordering = ["order_id", "line_no"]
@@ -119,6 +125,12 @@ class GoodsReceiptLine(AppendOnlyModel):
     quantity = models.DecimalField(max_digits=20, decimal_places=4)
     unit_cost = models.DecimalField(max_digits=20, decimal_places=4)
     ordered_unit_cost = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)  # what the order said, for variance
+    # Packaging snapshot. quantity/unit_cost above stay in BASE units (the stock ledger's unit); these keep what was typed.
+    packaging_id = models.BigIntegerField(null=True, blank=True)  # plain id; null = bought by the base unit
+    packaging_name = models.CharField(max_length=80, blank=True)
+    factor = models.DecimalField(max_digits=20, decimal_places=4, default=1)
+    pack_quantity = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)
+    pack_unit_cost = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)
     batch = models.ForeignKey("catalog.Batch", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
     class Meta:

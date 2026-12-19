@@ -10,9 +10,10 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.catalog.models import Barcode, Batch, Brand, Category, Product, Unit, Variant
+from apps.catalog.models import Barcode, Batch, Brand, Category, Packaging, Product, Unit, Variant
 from apps.catalog.selectors import catalogue as sel
 from apps.catalog.services import catalogue as svc
+from apps.catalog.services import packaging as pack_svc
 from apps.core.api.permissions import ActionPermission
 from apps.core.api.views import ScopedViewSet
 from apps.core.exceptions import ValidationFailure
@@ -142,6 +143,37 @@ class BarcodeViewSet(CatalogViewSet):
         if set(d) - {"is_primary"} or d.get("is_primary") is not True:
             raise ValidationFailure("Only making a barcode the primary one can be changed.", code="immutable_field")
         return svc.set_primary_barcode(actor=self.request.user, barcode=obj)
+
+
+class PackagingViewSet(CatalogViewSet):
+    """Packs of a variant (carton, dozen). Reads need ``catalog.product.view``; every change needs ``catalog.product.manage``."""
+
+    model, serializer_class = Packaging, s.PackagingSerializer
+    permission_map = ProductViewSet.permission_map
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related("variant", "barcode")
+        p = self.request.query_params
+        if "variant" in p:
+            qs = qs.filter(variant_id=p["variant"])
+        if p.get("active") in {"true", "false"}:
+            qs = qs.filter(is_active=p["active"] == "true")
+        return qs.order_by("variant_id", "factor", "id")
+
+    def create_via_service(self, d):
+        d.pop("company", None)
+        d.pop("reason", None)
+        return pack_svc.create_packaging(actor=self.request.user, barcode=d.pop("barcode", "") or None, **d)
+
+    def update_via_service(self, obj, d):
+        d.pop("company", None)
+        d.pop("variant", None)
+        for k in ("code", "barcode"):
+            if k in d:
+                raise ValidationFailure("The code and scan code of a pack cannot be changed here.", code="immutable_field")
+        if "is_active" in d:
+            obj = pack_svc.set_active(actor=self.request.user, packaging=obj, active=d.pop("is_active"))
+        return pack_svc.update_packaging(actor=self.request.user, packaging=obj, **d) if d else obj
 
 
 class BatchViewSet(CatalogViewSet):

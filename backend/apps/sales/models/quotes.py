@@ -44,7 +44,9 @@ class Quotation(_Doc):
 
 
 class SalesOrder(_Doc):
-    status = models.CharField(max_length=10, default="open")  # open, fulfilled, cancelled
+    status = models.CharField(max_length=20, default="open")  # awaiting_approval, open, fulfilled, cancelled
+    hold_reasons = models.CharField(max_length=300, blank=True)  # why it waits for approval: credit_limit, discount
+    sales_rep = models.ForeignKey("core.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     quotation = models.OneToOneField(Quotation, null=True, blank=True, on_delete=models.PROTECT, related_name="order")
     order_date = models.DateField()
     promised_date = models.DateField(null=True, blank=True)
@@ -54,7 +56,7 @@ class SalesOrder(_Doc):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["company", "client_key"], name="uniq_order_client_key"),
                        models.UniqueConstraint(fields=["company", "branch", "reference"], name="uniq_order_reference"),
-                       models.CheckConstraint(condition=models.Q(status__in=["open", "fulfilled", "cancelled"]), name="order_status_known")]
+                       models.CheckConstraint(condition=models.Q(status__in=["awaiting_approval", "open", "fulfilled", "cancelled"]), name="order_status_known")]
 
 
 class _Line(ScopedModel):

@@ -40,11 +40,18 @@ def test_chart_import_endpoint_and_bad_file(boss, company):
     assert bad.status_code == 400
 
 
-def test_generate_year_and_close_reopen(boss, company):
+def test_generate_year_and_close_reopen(boss, company, approver, roles):
     c = client(boss)
     r = c.post("/api/v1/accounting/periods/generate/", {"company": company.pk, "year": 2027}, format="json")
     assert r.status_code == 201 and len(r.json()) == 12
     pid = r.json()[0]["id"]
     assert c.post(f"/api/v1/accounting/periods/{pid}/close/").json()["status"] == "closed"
     assert c.post(f"/api/v1/accounting/periods/{pid}/reopen/", {}, format="json").status_code == 400
+    assert c.post(f"/api/v1/accounting/periods/{pid}/reopen/", {"reason": "fix"}, format="json").status_code == 409  # not approved yet
+    from apps.core.models import ApprovalRequest
+    from apps.core.services import approvals
+    approvals.save_policy(actor=boss, policy=None, data={"company": company, "doc_type": "period_reopen", "name": "reopen"},
+                          steps=[{"order": 1, "name": "Finance", "approver_role": roles["approver1"]}])
+    rid = c.post(f"/api/v1/accounting/periods/{pid}/request-reopen/", {"reason": "fix"}, format="json").json()["id"]
+    approvals.decide(actor=approver, request_id=ApprovalRequest.objects.unscoped().get(doc_type="period_reopen", doc_id=str(rid)).pk, decision="approve")
     assert c.post(f"/api/v1/accounting/periods/{pid}/reopen/", {"reason": "fix"}, format="json").json()["status"] == "open"

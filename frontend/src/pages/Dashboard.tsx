@@ -6,7 +6,7 @@ import { DEPARTMENTS, allowedScreens } from "../lib/departments";
 import { money } from "../lib/format";
 
 interface Totals { net_sales: string; gross_profit: string; sales: number }
-interface Board { sales?: { today: Totals; month_to_date: Totals; last_7_days: { date: string; net_sales: string }[] }; stock_value?: string; owed_to_us?: string | null; owed_by_us?: string | null }
+interface Board { has_data?: { sales: boolean; stock: boolean; ledger: boolean }; sales?: { today: Totals; month_to_date: Totals; last_7_days: { date: string; net_sales: string }[] }; stock_value?: string; owed_to_us?: string | null; owed_by_us?: string | null }
 
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 const day = (iso: string) => WEEKDAY.format(new Date(`${iso}T12:00:00`));
@@ -45,9 +45,10 @@ export default function Dashboard() {
   }, [companyId]);
   const week = board?.sales?.last_7_days ?? [];
   const others: { label: string; value: string }[] = [];
-  if (board?.stock_value != null) others.push({ label: "Stock at cost", value: money(board.stock_value) });
-  if (board?.owed_to_us != null) others.push({ label: "Owed to us", value: money(board.owed_to_us) });
-  if (board?.owed_by_us != null) others.push({ label: "We owe suppliers", value: money(board.owed_by_us) });
+  const noStock = board?.stock_value != null && board.has_data?.stock === false;
+  if (board?.stock_value != null && !noStock) others.push({ label: "Stock at cost", value: money(board.stock_value) });
+  if (board?.owed_to_us != null && board.has_data?.ledger !== false) others.push({ label: "Owed to us", value: money(board.owed_to_us) });
+  if (board?.owed_by_us != null && board.has_data?.ledger !== false) others.push({ label: "We owe suppliers", value: money(board.owed_by_us) });
   const departments = DEPARTMENTS.filter((d) => allowedScreens(d, can).length > 0);
   return (
     <div className="dashboard">
@@ -62,7 +63,8 @@ export default function Dashboard() {
           {pending !== null && pending > 0 && (
             <Link to="/approvals" className="attention"><strong>{pending}</strong> {pending === 1 ? "approval is" : "approvals are"} waiting for a decision. Open approvals</Link>
           )}
-          {board?.sales && (
+          {board?.sales && board.has_data?.sales === false && <section className="card" aria-label="Sales"><h2>Sales</h2><p className="muted">No data yet. Figures appear after the first sale.</p></section>}
+          {board?.sales && board.has_data?.sales !== false && (
             <section className="card sales-panel" aria-label="Sales">
               <div className="sales-main">
                 <div className="big">{money(board.sales.month_to_date.net_sales)}</div>
@@ -81,6 +83,7 @@ export default function Dashboard() {
               )}
             </section>
           )}
+          {noStock && <p className="muted" role="status">Stock value: no data yet. It appears after the first stock is received.</p>}
           {others.length > 0 && (
             <dl className="facts" aria-label="Business figures">
               {others.map((f) => <div key={f.label}><dd>{f.value}</dd><dt>{f.label}</dt></div>)}

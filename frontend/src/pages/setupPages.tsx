@@ -1,9 +1,31 @@
+import { useState } from "react";
+import { api } from "../lib/api";
+import { errorText } from "../lib/errors";
 import { useAuth } from "../lib/auth";
 import MasterData, { type Field } from "./MasterData";
 
 const active = (r: Record<string, unknown>) => (r.is_active ? "Yes" : "No");
 const ACTIVE: Field = { name: "is_active", label: "Active", type: "boolean", default: "true" };
 
+
+function CloseOpenButton({ row, reload }: { row: Record<string, unknown>; reload: () => Promise<void> }) {
+  const [asking, setAsking] = useState(false); const [reason, setReason] = useState(""); const [err, setErr] = useState("");
+  const open = !!row.is_active; const code = String(row.code);
+  async function go() {
+    setErr("");
+    try { await api(`/branches/${row.id}/${open ? "close" : "reopen"}/`, { method: "POST", json: { reason } }); setAsking(false); setReason(""); await reload(); }
+    catch (x) { setErr(errorText(x)); }
+  }
+  if (!asking) return <button className="secondary" aria-label={`${open ? "Close" : "Reopen"} ${code}`} onClick={() => setAsking(true)}>{open ? "Close branch" : "Reopen"}</button>;
+  return (
+    <span role="group" aria-label={`${open ? "Close" : "Reopen"} ${code}`}>
+      <input aria-label="Reason" placeholder="Why?" value={reason} onChange={(e) => setReason(e.target.value)} />{" "}
+      <button onClick={() => void go()} disabled={!reason.trim()}>{open ? "Close it" : "Reopen it"}</button>{" "}
+      <button className="secondary" onClick={() => setAsking(false)}>Cancel</button>
+      {err && <span role="alert" className="error"> {err}</span>}
+    </span>
+  );
+}
 
 export function BranchesPage() {
   const { me } = useAuth();
@@ -12,8 +34,10 @@ export function BranchesPage() {
     <MasterData title="Branches" noun="branch" path="/branches/" managePerm="core.branch.manage"
       emptyHint="Use “New branch” to add your first branch. Nothing is pre-loaded."
       fields={[{ name: "company", label: "Company", type: "select", required: true, createOnly: true, options: companies, default: companies.length === 1 ? companies[0].value : "" },
-        { name: "code", label: "Code", required: true }, { name: "name", label: "Name", required: true }, ACTIVE]}
-      columns={[{ header: "Code", cell: (r) => String(r.code) }, { header: "Name", cell: (r) => String(r.name) }, { header: "Active", cell: active }]} />
+        { name: "code", label: "Code", required: true }, { name: "name", label: "Name", required: true }]}
+      rowActions={(r, reload) => <CloseOpenButton row={r} reload={reload} />}
+      columns={[{ header: "Code", cell: (r) => String(r.code) }, { header: "Name", cell: (r) => String(r.name) },
+        { header: "Status", cell: (r) => (r.is_active ? "Open" : `Closed${r.closed_reason ? `: ${String(r.closed_reason)}` : ""}`) }]} />
   );
 }
 

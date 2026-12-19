@@ -31,7 +31,7 @@ class PickListSerializer(serializers.ModelSerializer):
     class Meta:
         model = PickList
         fields = ["id", "company", "branch", "reference", "status", "order", "web_order", "order_reference", "order_kind", "customer_name", "delivery_address",
-                  "packages", "pack_note", "carrier", "waybill", "dispatched_at", "closing_note", "created_at", "lines"]
+                  "packages", "pack_note", "carrier", "waybill", "dispatched_at", "delivered_at", "delivered_to", "delivery_note", "closing_note", "created_at", "lines"]
         read_only_fields = fields
 
     def get_order_reference(self, obj) -> str:
@@ -82,11 +82,17 @@ class PickReasonSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
 
 
+class DeliverSerializer(serializers.Serializer):
+    received_by = serializers.CharField(max_length=200)
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    delivered_at = serializers.DateTimeField(required=False, allow_null=True, default=None)  # when the driver tapped it, if the phone was offline
+
+
 class PickListViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, ScopedViewSet):
     model, serializer_class = PickList, PickListSerializer
     http_method_names = ["get", "post", "head", "options"]
     permission_map = {"list": "sales.pick.view", "retrieve": "sales.pick.view", "create": "sales.pick.manage", "picks": "sales.pick.manage", "picked": "sales.pick.manage",
-                      "pack": "sales.pick.manage", "send_out": "sales.pick.manage", "cancel": "sales.pick.manage"}
+                      "pack": "sales.pick.manage", "deliver": "sales.pick.deliver", "send_out": "sales.pick.manage", "cancel": "sales.pick.manage"}
 
     def get_queryset(self):
         u = self.request.user
@@ -143,6 +149,16 @@ class PickListViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, ScopedVi
         body.is_valid(raise_exception=True)
         p = self.get_object()
         svc.dispatch(actor=request.user, pick_list=p, carrier=body.validated_data["carrier"], waybill=body.validated_data["waybill"])
+        return self._out(p)
+
+    @extend_schema(request=DeliverSerializer, responses={200: PickListSerializer})
+    @action(detail=True, methods=["post"])
+    def deliver(self, request, pk=None):
+        body = DeliverSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        p = self.get_object()
+        svc.deliver(actor=request.user, pick_list=p, received_by=body.validated_data["received_by"], note=body.validated_data["note"],
+                    delivered_at=body.validated_data["delivered_at"])
         return self._out(p)
 
     @extend_schema(request=PickReasonSerializer, responses={200: PickListSerializer})

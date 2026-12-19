@@ -104,6 +104,6 @@ def test_the_till_downloads_customers_with_a_phone_and_the_rule(token, boss, com
     csvc.create_customer(actor=boss, company=company, name="No Phone")
     rule.set_rule(actor=boss, company=company, earn_points=1, per_amount="100")
     body = client(token).get(DOWNLOAD).json()
-    assert body["rule"] == {"earn_points": 1, "per_amount": "100.0000"}
+    assert body["rule"] == {"earn_points": 1, "per_amount": "100.0000", "value_per_point": "0", "offline_daily_cap": 0}  # redemption stays off until the company sets it
     assert [c["name"] for c in body["customers"]] == ["Ada"] and body["customers"][0]["phone"] == "+2348031234567"
     assert client(display_token).get(DOWNLOAD).status_code == 200  # a display may read, like the catalogue

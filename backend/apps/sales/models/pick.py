@@ -22,12 +22,16 @@ class PickList(ScopedModel):
     client_key = models.CharField(max_length=64)
     order = models.ForeignKey("sales.SalesOrder", null=True, blank=True, on_delete=models.PROTECT, related_name="pick_lists")
     web_order = models.ForeignKey("sales.WebOrder", null=True, blank=True, on_delete=models.PROTECT, related_name="pick_lists")
-    status = models.CharField(max_length=10, default="open")  # open -> picked -> packed -> dispatched (or cancelled)
+    status = models.CharField(max_length=10, default="open")  # open -> picked -> packed -> dispatched -> delivered (or cancelled)
     packages = models.PositiveIntegerField(null=True, blank=True)
     pack_note = models.CharField(max_length=300, blank=True)
     carrier = models.CharField(max_length=100, blank=True)
     waybill = models.CharField(max_length=100, blank=True)
     dispatched_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    delivered_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    delivered_to = models.CharField(max_length=200, blank=True)  # who signed for it
+    delivery_note = models.CharField(max_length=500, blank=True)
     closing_note = models.CharField(max_length=500, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -36,7 +40,7 @@ class PickList(ScopedModel):
         constraints = [
             models.UniqueConstraint(fields=["company", "client_key"], name="uniq_pick_key"),
             models.UniqueConstraint(fields=["company", "branch", "reference"], name="uniq_pick_reference"),
-            models.CheckConstraint(condition=models.Q(status__in=["open", "picked", "packed", "dispatched", "cancelled"]), name="pick_status_known"),
+            models.CheckConstraint(condition=models.Q(status__in=["open", "picked", "packed", "dispatched", "delivered", "cancelled"]), name="pick_status_known"),
             models.CheckConstraint(condition=(models.Q(order__isnull=False, web_order__isnull=True) | models.Q(order__isnull=True, web_order__isnull=False)),
                                    name="pick_for_exactly_one_order"),
             # one list in progress per order, so two pickers never take the same goods

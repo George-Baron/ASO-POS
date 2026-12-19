@@ -18,9 +18,21 @@ import Login from "./pages/Login";
 import TillPage from "./pos/TillPage";
 import { ShopPage, ShopOrderPage } from "./pages/shop";
 import { PickListsPage } from "./pages/picking";
+import { CommissionPage, CreditTermsPage, DeliveryZonesPage, LeadsPage, OpportunitiesPage } from "./pages/salesDesk";
+import { BudgetsPage, ChartReviewPage, ExpensesPage, FixedAssetsPage, JournalsPage, PettyCashPage, TaxRulesPage } from "./pages/financeDesk";
+import { InspectionPlansPage, InspectionsPage, NonConformancesPage } from "./pages/qualityDesk";
+import { SupplierProfilesPage } from "./pages/supplierDesk";
+import { MaintenanceSchedulesPage, WorkOrdersPage } from "./pages/maintenanceDesk";
+import { MrpPage, RoutesPage, WorkCentresPage } from "./pages/mfgDesk";
+import { AppraisalsPage, AttendancePage, DirectoryPage, LeavePage, RecruitmentPage, TrainingPage } from "./pages/hrDesk";
+import { ApiKeysPage, DataJobsPage, DocumentLibraryPage, IntegrationLogPage, ReleaseCheckPage, ReportBuilderPage, WebhooksPage } from "./pages/step10Desks";
+import { DeliveryNotePrintPage, InvoicePrintPage, PayslipPrintPage } from "./pages/printDocs";
+import { CountWork, DeliverWork, PickWork, WorkHub } from "./pages/workPhone";
 import { LandedCostsPage } from "./pages/landedCost";
 import PutawayPage from "./pages/putaway";
 import ReorderLevelsPage from "./pages/reorder";
+import { AccessReviewPage, BackupsPage, PermissionMatrixPage } from "./pages/adminSecurity";
+import { HoldsPage, ProductFinderPage, RecallsPage, ReplenishmentPage } from "./pages/stockControl";
 import { SalesReportsPage, StockValuationPage } from "./pages/reports";
 import { LowStockPage, PayrollCostPage, ProductionReportPage, PurchasesReportPage } from "./pages/reports-more";
 import { EmployeesPage, PayRunsPage, PayrollRulesPage } from "./pages/payroll";
@@ -33,7 +45,7 @@ import SimpleList from "./pages/SimpleList";
 import AdjustmentsPage from "./pages/Adjustments";
 import { RolesPage, UsersPage } from "./pages/usersRoles";
 import ApprovalRulesPage from "./pages/approvalRules";
-import { BarcodesPage, BrandsPage, CategoriesPage, ProductsPage, StockMovesPage, StockOnHandPage, UnitsPage } from "./pages/inventory";
+import { BarcodesPage, BrandsPage, CategoriesPage, PackagingPage, ProductsPage, StockMovesPage, StockOnHandPage, UnitsPage } from "./pages/inventory";
 import RefusedSalesPage from "./pages/RefusedSales";
 import ReturnsPage from "./pages/Returns";
 import { GoodsReceiptsPage, PurchaseOrdersPage, SuppliersPage } from "./pages/purchasing";
@@ -69,6 +81,7 @@ function Gate() {
         <Route path="barcodes" element={<RequirePermission perm="catalog.product.view"><BarcodesPage /></RequirePermission>} />
         <Route path="categories" element={<RequirePermission perm="catalog.category.view"><CategoriesPage /></RequirePermission>} />
         <Route path="brands" element={<RequirePermission perm="catalog.category.view"><BrandsPage /></RequirePermission>} />
+        <Route path="pack-sizes" element={<RequirePermission perm="catalog.product.view"><PackagingPage /></RequirePermission>} />
         <Route path="units" element={<RequirePermission perm="catalog.category.view"><UnitsPage /></RequirePermission>} />
         <Route path="price-levels" element={<RequirePermission perm="inventory.pricing.view"><PriceLevelsPage /></RequirePermission>} />
         <Route path="price-lists" element={<RequirePermission perm="inventory.pricing.view"><PriceListsPage /></RequirePermission>} />
@@ -76,6 +89,24 @@ function Gate() {
         <Route path="quotations" element={<RequirePermission perm="sales.quote.view"><QuotationsPage /></RequirePermission>} />
         <Route path="customer-orders" element={<RequirePermission perm="sales.order.view"><SalesOrdersPage /></RequirePermission>} />
         <Route path="customer-invoices" element={<RequirePermission perm="sales.invoice.view"><CustomerInvoicesPage /></RequirePermission>} />
+        <Route path="customer-invoices/:id/print" element={<RequirePermission perm="sales.invoice.view"><InvoicePrintPage /></RequirePermission>} />
+        <Route path="pick-lists/:id/print" element={<RequirePermission perm="sales.pick.view"><DeliveryNotePrintPage /></RequirePermission>} />
+        <Route path="customer-credit" element={<RequirePermission perm="sales.invoice.view"><CreditTermsPage /></RequirePermission>} />
+        <Route path="delivery-zones" element={<RequirePermission perm="sales.delivery.manage"><DeliveryZonesPage /></RequirePermission>} />
+        <Route path="commission" element={<RequirePermission perm="sales.commission.view"><CommissionPage /></RequirePermission>} />
+        <Route path="leads" element={<RequirePermission perm="sales.crm.view"><LeadsPage /></RequirePermission>} />
+        <Route path="opportunities" element={<RequirePermission perm="sales.crm.view"><OpportunitiesPage /></RequirePermission>} />
+        <Route path="journals" element={<RequirePermission perm="accounting.journal.view"><JournalsPage /></RequirePermission>} />
+        <Route path="chart-review" element={<RequirePermission perm="accounting.account.view"><ChartReviewPage /></RequirePermission>} />
+        <Route path="expenses" element={<RequirePermission perm="accounting.expense.view"><ExpensesPage /></RequirePermission>} />
+        <Route path="petty-cash" element={<RequirePermission perm="accounting.expense.view"><PettyCashPage /></RequirePermission>} />
+        <Route path="fixed-assets" element={<RequirePermission perm="accounting.asset.view"><FixedAssetsPage /></RequirePermission>} />
+        <Route path="budgets" element={<RequirePermission perm="accounting.budget.view"><BudgetsPage /></RequirePermission>} />
+        <Route path="tax-rules" element={<RequirePermission perm="accounting.taxrule.view"><TaxRulesPage /></RequirePermission>} />
+        <Route path="work" element={<WorkHub />} />
+        <Route path="work/pick" element={<RequirePermission perm="sales.pick.manage"><PickWork /></RequirePermission>} />
+        <Route path="work/count" element={<RequirePermission perm="inventory.count.manage"><CountWork /></RequirePermission>} />
+        <Route path="work/deliver" element={<RequirePermission perm="sales.pick.deliver"><DeliverWork /></RequirePermission>} />
         <Route path="bank-reconciliation" element={<RequirePermission perm="accounting.bank.view"><BankReconciliationPage /></RequirePermission>} />
         <Route path="statements" element={<RequirePermission perm="accounting.journal.view"><FinancialStatementsPage /></RequirePermission>} />
         <Route path="supplier-bills" element={<RequirePermission perm="purchasing.bill.view"><SupplierBillsPage /></RequirePermission>} />
@@ -91,6 +122,10 @@ function Gate() {
         <Route path="sales-accounts" element={<RequirePermission perm="sales.setup.manage"><SalesAccountsPage /></RequirePermission>} />
         <Route path="pick-lists" element={<RequirePermission perm="sales.pick.view"><PickListsPage /></RequirePermission>} />
         <Route path="putaway" element={<RequirePermission perm="inventory.putaway.view"><PutawayPage /></RequirePermission>} />
+        <Route path="product-finder" element={<RequirePermission perm="inventory.stock.view"><ProductFinderPage /></RequirePermission>} />
+        <Route path="holds" element={<RequirePermission perm="inventory.hold.manage"><HoldsPage /></RequirePermission>} />
+        <Route path="recalls" element={<RequirePermission perm="inventory.recall.manage"><RecallsPage /></RequirePermission>} />
+        <Route path="replenishment" element={<RequirePermission perm="purchasing.requisition.manage"><ReplenishmentPage /></RequirePermission>} />
         <Route path="reorder-levels" element={<RequirePermission perm="inventory.reorder.view"><ReorderLevelsPage /></RequirePermission>} />
         <Route path="sales-reports" element={<RequirePermission perm="reports.sales.view"><SalesReportsPage /></RequirePermission>} />
         <Route path="stock-valuation" element={<RequirePermission perm="reports.stock.view"><StockValuationPage /></RequirePermission>} />
@@ -100,7 +135,30 @@ function Gate() {
         <Route path="payroll-cost" element={<RequirePermission perm="reports.payroll.view"><PayrollCostPage /></RequirePermission>} />
         <Route path="employees" element={<RequirePermission perm="payroll.employee.view"><EmployeesPage /></RequirePermission>} />
         <Route path="payroll-rules" element={<RequirePermission perm="payroll.rules.view"><PayrollRulesPage /></RequirePermission>} />
+        <Route path="pay-runs/:runId/payslips/:slipId/print" element={<RequirePermission perm="payroll.run.view"><PayslipPrintPage /></RequirePermission>} />
         <Route path="pay-runs" element={<RequirePermission perm="payroll.run.view"><PayRunsPage /></RequirePermission>} />
+        <Route path="inspection-plans" element={<RequirePermission perm="quality.inspection.view"><InspectionPlansPage /></RequirePermission>} />
+        <Route path="inspections" element={<RequirePermission perm="quality.inspection.view"><InspectionsPage /></RequirePermission>} />
+        <Route path="non-conformances" element={<RequirePermission perm="quality.inspection.view"><NonConformancesPage /></RequirePermission>} />
+        <Route path="supplier-profiles" element={<RequirePermission perm="suppliers.profile.view"><SupplierProfilesPage /></RequirePermission>} />
+        <Route path="report-builder" element={<RequirePermission perm="reports.builder.manage"><ReportBuilderPage /></RequirePermission>} />
+        <Route path="go-live-check" element={<RequirePermission perm="reports.release.view"><ReleaseCheckPage /></RequirePermission>} />
+        <Route path="document-library" element={<RequirePermission perm="documents.library.view"><DocumentLibraryPage /></RequirePermission>} />
+        <Route path="api-keys" element={<RequirePermission perm="integration.apikey.manage"><ApiKeysPage /></RequirePermission>} />
+        <Route path="webhooks" element={<RequirePermission perm="integration.webhook.manage"><WebhooksPage /></RequirePermission>} />
+        <Route path="integration-log" element={<RequirePermission perm="integration.log.view"><IntegrationLogPage /></RequirePermission>} />
+        <Route path="import-export" element={<RequirePermission perm="datajobs.import.run"><DataJobsPage /></RequirePermission>} />
+        <Route path="work-orders" element={<RequirePermission perm="maintenance.asset.view"><WorkOrdersPage /></RequirePermission>} />
+        <Route path="maintenance-schedules" element={<RequirePermission perm="maintenance.asset.view"><MaintenanceSchedulesPage /></RequirePermission>} />
+        <Route path="work-centres" element={<RequirePermission perm="manufacturing.bom.view"><WorkCentresPage /></RequirePermission>} />
+        <Route path="recipe-routes" element={<RequirePermission perm="manufacturing.bom.view"><RoutesPage /></RequirePermission>} />
+        <Route path="material-planning" element={<RequirePermission perm="planning.mrp.run"><MrpPage /></RequirePermission>} />
+        <Route path="staff-directory" element={<RequirePermission perm="hr.directory.view"><DirectoryPage /></RequirePermission>} />
+        <Route path="attendance" element={<RequirePermission perm="hr.attendance.manage"><AttendancePage /></RequirePermission>} />
+        <Route path="leave" element={<RequirePermission perm="hr.leave.request"><LeavePage /></RequirePermission>} />
+        <Route path="recruitment" element={<RequirePermission perm="hr.recruitment.manage"><RecruitmentPage /></RequirePermission>} />
+        <Route path="training" element={<RequirePermission perm="hr.training.manage"><TrainingPage /></RequirePermission>} />
+        <Route path="appraisals" element={<RequirePermission perm="hr.appraisal.manage"><AppraisalsPage /></RequirePermission>} />
         <Route path="recipes" element={<RequirePermission perm="manufacturing.bom.view"><BomsPage /></RequirePermission>} />
         <Route path="production-orders" element={<RequirePermission perm="manufacturing.order.view"><ProductionOrdersPage /></RequirePermission>} />
         <Route path="landed-costs" element={<RequirePermission perm="purchasing.landed.view"><LandedCostsPage /></RequirePermission>} />
@@ -118,6 +176,9 @@ function Gate() {
         <Route path="inventory-accounts" element={<RequirePermission perm="inventory.setup.manage"><InventoryAccountsPage /></RequirePermission>} />
         <Route path="users" element={<RequirePermission perm="core.user.view"><UsersPage /></RequirePermission>} />
         <Route path="roles" element={<RequirePermission perm="core.role.view"><RolesPage /></RequirePermission>} />
+        <Route path="permission-matrix" element={<RequirePermission perm="core.role.view"><PermissionMatrixPage /></RequirePermission>} />
+        <Route path="access-review" element={<RequirePermission perm="core.accessreview.view"><AccessReviewPage /></RequirePermission>} />
+        <Route path="backups" element={<RequirePermission perm="core.backup.view"><BackupsPage /></RequirePermission>} />
         <Route path="branches" element={<RequirePermission perm="core.branch.view"><BranchesPage /></RequirePermission>} />
         <Route path="warehouses" element={<RequirePermission perm="core.warehouse.view"><WarehousesPage /></RequirePermission>} />
         <Route path="locations" element={<RequirePermission perm="core.location.view"><LocationsPage /></RequirePermission>} />

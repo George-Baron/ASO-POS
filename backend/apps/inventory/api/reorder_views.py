@@ -16,7 +16,7 @@ class ReorderLevelSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ReorderLevel
-        fields = ["id", "company", "branch", "variant", "sku", "min_quantity", "reorder_quantity"]
+        fields = ["id", "company", "branch", "variant", "sku", "min_quantity", "reorder_quantity", "lead_time_days"]
         read_only_fields = fields
 
 
@@ -26,6 +26,7 @@ class ReorderLevelWriteSerializer(serializers.Serializer):
     variant = serializers.IntegerField()
     min_quantity = serializers.CharField(max_length=24)
     reorder_quantity = serializers.CharField(max_length=24, required=False, allow_null=True, allow_blank=True, default=None)
+    lead_time_days = serializers.IntegerField(required=False, allow_null=True, default=None, min_value=0, max_value=365)
 
 
 class ReorderLevelViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.DestroyModelMixin, ScopedViewSet):
@@ -48,7 +49,7 @@ class ReorderLevelViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
         branch = Branch.objects.for_user(request.user).filter(pk=d["branch"], company_id=d["company"]).first()
         if company is None or branch is None:
             raise ValidationFailure("Unknown company or branch.", code="unknown_scope")
-        row = svc.set_level(actor=request.user, company=company, branch=branch, variant_id=d["variant"], min_quantity=d["min_quantity"], reorder_quantity=d["reorder_quantity"])
+        row = svc.set_level(actor=request.user, company=company, branch=branch, variant_id=d["variant"], min_quantity=d["min_quantity"], reorder_quantity=d["reorder_quantity"], lead_time_days=d["lead_time_days"])
         return Response(ReorderLevelSerializer(self.get_queryset().get(pk=row.pk)).data, status=status.HTTP_201_CREATED)
 
     def perform_destroy(self, instance):

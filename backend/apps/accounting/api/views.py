@@ -68,7 +68,7 @@ class AccountViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
 class FiscalPeriodViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, ScopedViewSet):
     model, serializer_class = FiscalPeriod, s.FiscalPeriodSerializer
     http_method_names = ["get", "post", "head", "options"]
-    permission_map = {"list": "accounting.period.view", "retrieve": "accounting.period.view",
+    permission_map = {"request_reopen": "accounting.period.manage", "list": "accounting.period.view", "retrieve": "accounting.period.view",
                       "create": "accounting.period.manage", "close": "accounting.period.manage",
                       "reopen": "accounting.period.reopen", "generate": "accounting.period.manage", "checks": "accounting.period.view"}
 
@@ -95,6 +95,14 @@ class FiscalPeriodViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
         body.is_valid(raise_exception=True)
         p = periods.reopen_period(actor=request.user, period=self.get_object(), reason=body.validated_data["reason"])
         return Response(s.FiscalPeriodSerializer(p).data)
+
+    @extend_schema(request=s.ReasonSerializer, responses={201: OpenApiTypes.OBJECT})
+    @action(detail=True, methods=["post"], url_path="request-reopen")
+    def request_reopen(self, request, pk=None):
+        body = s.ReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        r = periods.request_reopen(actor=request.user, period=self.get_object(), reason=body.validated_data["reason"])
+        return Response({"id": r.pk, "status": r.status}, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=s.FiscalYearSerializer, responses={201: s.FiscalPeriodSerializer(many=True)})
     @action(detail=False, methods=["post"])

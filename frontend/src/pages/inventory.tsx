@@ -42,8 +42,30 @@ export function UnitsPage() {
     <MasterData title="Units" noun="unit" path="/units/" managePerm="catalog.category.manage"
       emptyHint="Add the units you sell in (for example PCS, KG, CARTON). Nothing is pre-loaded."
       fields={[{ name: "company", label: "Company", type: "select", required: true, createOnly: true, options, default: only },
-        { name: "code", label: "Code", required: true }, { name: "name", label: "Name", required: true }, ACTIVE]}
-      columns={[{ header: "Code", cell: (r) => String(r.code) }, { header: "Name", cell: (r) => String(r.name) }, { header: "Active", cell: active }]} />
+        { name: "code", label: "Code", required: true }, { name: "name", label: "Name", required: true },
+        { name: "allows_fraction", label: "Can be sold in fractions (for example 0.5 kg)", type: "boolean", default: "true" }, ACTIVE]}
+      columns={[{ header: "Code", cell: (r) => String(r.code) }, { header: "Name", cell: (r) => String(r.name) },
+        { header: "Fractions", cell: (r) => (r.allows_fraction === false ? "Whole units only" : "Allowed") }, { header: "Active", cell: active }]} />
+  );
+}
+
+export function PackagingPage() {
+  const { options, only } = useCompanies();
+  return (
+    <MasterData title="Pack sizes" noun="pack size" path="/packagings/" managePerm="catalog.product.manage"
+      emptyHint="Pick a product variant and describe how it is packed, for example a Carton of 12. Stock is always counted in the product's own unit; a pack is a faster way to buy, sell and price it."
+      fields={[{ name: "company", label: "Company", type: "select", required: true, createOnly: true, options, default: only },
+        { name: "variant", label: "Product variant", type: "select", required: true, createOnly: true, optionsFrom: { path: "/variants/?page_size=200", label: (r) => `${r.sku} ${r.name ?? ""}`.trim() } },
+        { name: "name", label: "Name (for example Carton)", required: true }, { name: "code", label: "Code", required: true, createOnly: true },
+        { name: "factor", label: "Units in one pack", type: "number", required: true },
+        { name: "barcode", label: "Pack barcode (optional)", createOnly: true },
+        { name: "reason", label: "Why is the size changing? (needed when you change the units in a pack)" },
+        { name: "sales_allowed", label: "Can be sold", type: "boolean", default: "true" },
+        { name: "purchase_allowed", label: "Can be bought", type: "boolean", default: "true" }, ACTIVE]}
+      columns={[{ header: "SKU", cell: (r) => String(r.variant_sku) }, { header: "Name", cell: (r) => String(r.name) },
+        { header: "Units in pack", cell: (r) => String(r.factor).replace(/\.?0+$/, "") }, { header: "Barcode", cell: (r) => String(r.barcode_code ?? "") },
+        { header: "Sold", cell: (r) => (r.sales_allowed ? "Yes" : "No") }, { header: "Bought", cell: (r) => (r.purchase_allowed ? "Yes" : "No") },
+        { header: "Active", cell: active }]} />
   );
 }
 

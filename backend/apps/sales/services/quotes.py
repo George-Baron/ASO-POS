@@ -19,9 +19,11 @@ from django.utils import timezone
 from apps.catalog.models import Variant
 from apps.core.exceptions import Conflict, ValidationFailure
 from apps.core.models import Branch, Company
-from apps.core.services import audit, numbering, rbac
+from apps.core.services import approvals, audit, numbering, rbac
+from apps.core.services.status_triggers import status_change
 from apps.inventory.pricing.lookup import resolve_price
 from apps.sales.models import Quotation, QuotationLine, SalesOrder, SalesOrderLine
+from apps.sales.services import credit
 from apps.sales.services.sales import max_discount_percent, vat_rule
 
 FOUR = Decimal("0.0001")
@@ -61,7 +63,7 @@ def shown_status(q: Quotation, today: date | None = None) -> str:
     return "expired" if is_expired(q, today) else q.status
 
 
-def _price(company: Company, branch: Branch, lines: list[DocLineIn], on_date: date):
+def _price(company: Company, branch: Branch, lines: list[DocLineIn], on_date: date, actor=None, over: list[int] | None = None):
     """Rows ready to store: (variant, sku, name, qty, price, discount, rate, subtotal, tax)."""
     if not lines:
         raise ValidationFailure("Add at least one line.", code="no_lines")
@@ -83,7 +85,9 @@ def _price(company: Company, branch: Branch, lines: list[DocLineIn], on_date: da
         disc = _dec(ln.discount_percent, n + "discount")
         if disc < 0 or disc > 100:
             raise ValidationFailure(n + "discount must be between 0 and 100.", code="bad_discount")
-        if disc > limit:
+        if disc > limit and over is not None:
+            over.append(i)  # an order may go on, but it waits for approval
+        elif disc > limit:
             raise ValidationFailure(f"{n}a {disc:f}% discount is more than this company allows ({limit:f}%).",
                                     code="discount_too_high", extra={"line": i, "limit": str(limit)})
         if ln.unit_price is None:
@@ -97,6 +101,14 @@ def _price(company: Company, branch: Branch, lines: list[DocLineIn], on_date: da
             price = _dec(ln.unit_price, n + "price")
             if price < 0:
                 raise ValidationFailure(n + "price cannot be negative.", code="bad_price")
+            listed = None
+            try:
+                listed = resolve_price(company.pk, v.pk, branch_id=branch.pk, quantity=qty, on_date=on_date).unit_price
+            except ValidationFailure as e:
+                if e.code != "no_price":
+                    raise
+            if listed != price and not (actor is not None and rbac.has_perm(actor, "sales.price.override", company.pk, branch.pk)):
+                raise ValidationFailure(n + "this price is not from a price list. You need permission to type a different price.", code="price_override_not_allowed")
         rate = (vat_rate if v.product.vat_class == "standard" else ZERO) if vat_on else ZERO
         sub = _q(qty * price * (100 - disc) / 100)
         out.append((v, qty, price, disc, rate, sub, _q(sub * rate / 100)))
@@ -146,7 +158,7 @@ def create_quotation(*, actor, company: Company, branch: Branch, client_key: str
     today = timezone.localdate()
     if valid_until < today:
         raise ValidationFailure("The quotation cannot already be out of date.", code="bad_valid_until")
-    rows = _price(company, branch, lines, today)
+    rows = _price(company, branch, lines, today, actor=actor)
     sub, tax, total = _totals(rows)
     try:
         with transaction.atomic():
@@ -172,7 +184,7 @@ def update_quotation(*, actor, quotation: Quotation, customer_name: str, valid_u
             raise Conflict("Only a draft quotation can be edited.", code="not_draft")
         if valid_until < timezone.localdate():
             raise ValidationFailure("The quotation cannot already be out of date.", code="bad_valid_until")
-        rows = _price(q.company, q.branch, lines, timezone.localdate())
+        rows = _price(q.company, q.branch, lines, timezone.localdate(), actor=actor)
         q.subtotal, q.tax_total, q.total = _totals(rows)
         q.customer_id, q.customer_name, q.customer_phone = customer_id, _name(customer_name), (customer_phone or "").strip()[:40]
         q.memo, q.valid_until = (memo or "").strip()[:500], valid_until
@@ -195,7 +207,8 @@ def _move(actor, quotation: Quotation, allowed: tuple[str, ...], to: str, *, rea
         q.status = to
         if reason:
             q.decline_reason = reason
-        q.save(update_fields=["status", "decline_reason", "updated_at"])
+        with status_change(actor, reason or f'quotation {to}'):
+            q.save(update_fields=["status", "decline_reason", "updated_at"])
         audit.record(action=f"sales.quotation.{to}", actor=actor, obj=q, before={"status": before}, after={"status": to, "reason": reason})
     return q
 
@@ -237,14 +250,16 @@ def convert_to_order(*, actor, quotation: Quotation, promised_date: date | None 
                            line_subtotal=ln.line_subtotal, line_tax=ln.line_tax)
             for ln in QuotationLine.objects.unscoped().filter(quotation=q)])
         q.status = "ordered"
-        q.save(update_fields=["status", "updated_at"])
+        with status_change(actor, 'converted to order'):
+            q.save(update_fields=["status", "updated_at"])
         audit.record(action="sales.order.created", actor=actor, obj=o, after={"reference": o.reference, "from_quotation": q.reference, "total": str(o.total)})
+        o = review_order(actor, o, [])
     return o, True
 
 
 def create_order(*, actor, company: Company, branch: Branch, client_key: str, customer_name: str, lines: list[DocLineIn],
                  order_date: date | None = None, promised_date: date | None = None, customer_id: int | None = None,
-                 customer_phone: str = "", memo: str = "") -> tuple[SalesOrder, bool]:
+                 customer_phone: str = "", memo: str = "", sales_rep=None) -> tuple[SalesOrder, bool]:
     """An order taken directly, with no quotation first."""
     rbac.require_perm(actor, ORDER_MANAGE, company.pk, branch.pk)
     _check_scope(company, branch)
@@ -254,7 +269,8 @@ def create_order(*, actor, company: Company, branch: Branch, client_key: str, cu
     day = order_date or timezone.localdate()
     if promised_date and promised_date < day:
         raise ValidationFailure("The promised date cannot be before the order date.", code="bad_promised_date")
-    rows = _price(company, branch, lines, day)
+    over: list[int] = []
+    rows = _price(company, branch, lines, day, actor=actor, over=over)
     sub, tax, total = _totals(rows)
     try:
         with transaction.atomic():
@@ -262,14 +278,65 @@ def create_order(*, actor, company: Company, branch: Branch, client_key: str, cu
                 company=company, branch=branch, reference=numbering.allocate(company=company, doc_type="sales_order", branch=branch),
                 customer_id=customer_id, customer_name=_name(customer_name), customer_phone=(customer_phone or "").strip()[:40],
                 memo=(memo or "").strip()[:500], subtotal=sub, tax_total=tax, total=total, created_by=actor, order_date=day,
-                promised_date=promised_date, client_key=key)
+                promised_date=promised_date, client_key=key, sales_rep=_rep(company, sales_rep))
             SalesOrderLine.objects.unscoped().bulk_create([SalesOrderLine(order=o, **_line_kwargs(company.pk, branch.pk, i, r)) for i, r in enumerate(rows, 1)])
             audit.record(action="sales.order.created", actor=actor, obj=o, after={"reference": o.reference, "total": str(total), "lines": len(rows)})
+            o = review_order(actor, o, over)
     except IntegrityError as e:
         if "uniq_order_client_key" in str(e) and (ex := SalesOrder.objects.unscoped().filter(company=company, client_key=key).first()):
             return ex, False
         raise
     return o, True
+
+
+def _rep(company: Company, user):
+    if user is None:
+        return None
+    from apps.sales.models import SalesRep
+    if not SalesRep.objects.unscoped().filter(company=company, user=user, is_active=True).exists():
+        raise ValidationFailure("That person is not an active sales rep.", code="not_a_rep")
+    return user
+
+
+def review_order(actor, o: SalesOrder, over: list[int]) -> SalesOrder:
+    """Credit and discount checks on a new order. An order beyond the customer's limit, or with a discount above the company's limit, waits
+    for approval; a customer on hold gets no order at all. No approval rule for it means the order is refused (fail closed)."""
+    reasons: list[str] = []
+    terms = credit.terms_for(o.company_id, o.customer_id)
+    if terms is not None:
+        if terms.on_hold:
+            raise Conflict(f"This customer is on hold: {terms.hold_reason}", code="customer_on_hold")
+        if credit.exposure(o.company_id, o.customer_id, exclude_order=o.pk) + o.total > terms.credit_limit:
+            reasons.append("credit_limit")
+    if over:
+        reasons.append("discount")
+    if not reasons:
+        return o
+    o.status, o.hold_reasons = "awaiting_approval", ",".join(reasons)
+    with status_change(actor, "waiting for approval: " + ", ".join(reasons)):
+        o.save(update_fields=["status", "hold_reasons", "updated_at"])
+    approvals.submit(actor=actor, company=o.company, branch=o.branch, doc_type="sales_order", doc_id=str(o.pk), amount=o.total,
+                     summary=f"{o.reference} {o.customer_name}: {', '.join(reasons)}")
+    o.refresh_from_db()  # an auto-approval has already opened it
+    return o
+
+
+def on_approval(payload: dict, approved: bool) -> None:
+    """Approval outcome for an order that was waiting."""
+    if payload.get("doc_type") != "sales_order":
+        return
+    o = SalesOrder.objects.unscoped().select_for_update().filter(pk=payload.get("doc_id")).first()
+    if o is None or o.status != "awaiting_approval":
+        return
+    actor = None
+    if payload.get("actor_id"):
+        from apps.core.models import User
+        actor = User.objects.filter(pk=payload["actor_id"]).first()
+    o.status = "open" if approved else "cancelled"
+    if not approved:
+        o.closing_note = "Not approved."
+    with status_change(actor, "approved" if approved else "not approved"):
+        o.save(update_fields=["status", "closing_note", "updated_at"])
 
 
 def _close(actor, order: SalesOrder, to: str, note: str) -> SalesOrder:

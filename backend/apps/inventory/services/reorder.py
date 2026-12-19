@@ -26,7 +26,7 @@ def _num(value, label: str, *, allow_blank=False, allow_zero=False):
     return d
 
 
-def set_level(*, actor, company: Company, branch: Branch, variant_id: int, min_quantity, reorder_quantity=None) -> ReorderLevel:
+def set_level(*, actor, company: Company, branch: Branch, variant_id: int, min_quantity, reorder_quantity=None, lead_time_days=None) -> ReorderLevel:
     """Set or change an item's reorder level at a branch."""
     rbac.require_perm(actor, MANAGE, company.pk, branch.pk)
     rule = catalog_sel.stock_rules({variant_id}).get(variant_id)
@@ -38,6 +38,10 @@ def set_level(*, actor, company: Company, branch: Branch, variant_id: int, min_q
         before = audit.snapshot(row) if row else None
         row = row or ReorderLevel(company=company, branch=branch, variant_id=variant_id)
         row.min_quantity, row.reorder_quantity = lo, rq
+        if lead_time_days is not None:
+            if not isinstance(lead_time_days, int) or lead_time_days < 0 or lead_time_days > 365:
+                raise ValidationFailure("Lead time must be a whole number of days, 0 to 365.", code="bad_lead_time")
+            row.lead_time_days = lead_time_days
         row.save()
         audit.record(action="inventory.reorder.set", actor=actor, obj=row, before=before, after=audit.snapshot(row))
     return row

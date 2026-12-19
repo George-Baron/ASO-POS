@@ -10,6 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from django.db import IntegrityError, transaction
 
 from apps.catalog.selectors import catalogue as catalog_sel
+from apps.catalog.selectors import packaging as pack_sel
 from apps.core.exceptions import Conflict, ValidationFailure
 from apps.core.models import Branch, Company
 from apps.core.services import audit, rbac, workflow
@@ -42,6 +43,7 @@ class ItemIn:
     method: str
     value: Decimal
     min_quantity: Decimal = Decimal(1)
+    packaging_id: int | None = None  # None = priced per base unit
 
 
 def _dec(value, label: str, code: str) -> Decimal:
@@ -156,18 +158,22 @@ def _clean_items(company: Company, items: list[ItemIn]) -> list[ItemIn]:
         q = _dec(it.min_quantity, f"{n}: minimum quantity", "bad_quantity")
         if q <= 0:
             raise ValidationFailure(f"{n}: minimum quantity must be above zero.", code="bad_quantity")
-        if (it.variant_id, q) in seen:
-            raise ValidationFailure(f"{n}: that product and quantity tier appear twice.", code="duplicate_item")
-        seen.add((it.variant_id, q))
-        out.append(ItemIn(it.variant_id, it.method, v, q))
+        if (it.variant_id, it.packaging_id, q) in seen:
+            raise ValidationFailure(f"{n}: that product, pack and quantity tier appear twice.", code="duplicate_item")
+        seen.add((it.variant_id, it.packaging_id, q))
+        out.append(ItemIn(it.variant_id, it.method, v, q, it.packaging_id))
     _check_variants(company, [i.variant_id for i in out])
+    for i in out:
+        if i.packaging_id is not None:
+            pack_sel.get_pack(company.pk, i.variant_id, i.packaging_id)  # unknown / inactive pack is refused
     return out
 
 
 def _write_items(price_list: PriceList, items: list[ItemIn]) -> None:
     PriceListItem.objects.unscoped().filter(price_list=price_list).delete()
     PriceListItem.objects.unscoped().bulk_create([
-        PriceListItem(price_list=price_list, variant_id=i.variant_id, min_quantity=i.min_quantity, method=i.method, value=i.value)
+        PriceListItem(price_list=price_list, variant_id=i.variant_id, min_quantity=i.min_quantity,
+                       packaging_id=i.packaging_id, method=i.method, value=i.value)
         for i in items])
 
 
@@ -247,10 +253,10 @@ def publish_price_list(*, actor, price_list: PriceList) -> PriceList:
         _, step = sel.get_settings(price_list.company_id)
         rows = []
         for it in PriceListItem.objects.unscoped().filter(price_list=price_list):
-            cost = sel.current_cost(price_list.company_id, it.variant_id, branch_id=price_list.branch_id)
+            cost = sel.pack_cost(price_list.company_id, it.variant_id, it.packaging_id, branch_id=price_list.branch_id)
             price = sel.price_from_formula(it.method, it.value, cost, step)
             rows.append(PriceHistory(company_id=price_list.company_id, price_list=price_list, variant_id=it.variant_id,
-                                     min_quantity=it.min_quantity, method=it.method, value=it.value, price=price, cost=cost,
+                                     min_quantity=it.min_quantity, packaging_id=it.packaging_id, method=it.method, value=it.value, price=price, cost=cost,
                                      below_cost=bool(price is not None and cost is not None and price < cost), actor=actor))
         PriceHistory.objects.unscoped().bulk_create(rows)
         old = price_list.supersedes
@@ -285,7 +291,7 @@ def revise_price_list(*, actor, price_list: PriceList) -> PriceList:
     if PriceList.objects.unscoped().filter(supersedes=price_list).exists():
         raise Conflict("This price list already has a revision.", code="already_revised")
     company = Company.objects.unscoped().get(pk=price_list.company_id)
-    items = [ItemIn(i.variant_id, i.method, i.value, i.min_quantity)
+    items = [ItemIn(i.variant_id, i.method, i.value, i.min_quantity, i.packaging_id)
              for i in PriceListItem.objects.unscoped().filter(price_list=price_list)]
     return create_price_list(
         actor=actor, company=company, name=price_list.name, level=price_list.level, start_date=price_list.start_date,

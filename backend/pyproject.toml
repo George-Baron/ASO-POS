@@ -14,6 +14,10 @@ ignore = ["B904", "E501"]  # E501: line length is left to the formatter
 
 [tool.ruff.lint.per-file-ignores]
 "config/settings_test.py" = ["F403", "F405"]
+"apps/inventory/tests/test_pricing_packaging.py" = ["F811"]  # fixtures imported from test_pricing
+"apps/sales/tests/test_sale_packaging.py" = ["F811"]
+"apps/purchasing/tests/test_packaging.py" = ["F811"]
+"apps/sales/tests/test_sale_packaging_after.py" = ["F811"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -146,6 +150,12 @@ ignore_imports = [
     "apps.sales.api.views -> apps.customers.services.loyalty_rule",
     # The one test that proves a till sale earns and a void takes back, across both modules.
     "apps.sales.tests.test_loyalty_checkout -> apps.customers.**",
+    "apps.sales.tests.test_redemption -> apps.customers.**",
+    # CRM turns a lead into a customer and finds duplicate people; it is the one place in sales that reads customers.
+    "apps.sales.services.crm -> apps.customers.models.customers",
+    "apps.sales.services.crm -> apps.customers.services.customers",
+    "apps.sales.tests.test_step7_api -> apps.customers.**",
+    "apps.sales.tests.test_step7_crm -> apps.customers.**",
 ]
 allow_indirect_imports = true
 
@@ -249,4 +259,100 @@ forbidden_modules = [
     "apps.inventory.pricing.selectors",
     "apps.inventory.pricing.api",
 ]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Quality layers: api > services > selectors > models"
+type = "layers"
+layers = ["apps.quality.api", "apps.quality.services", "apps.quality.selectors", "apps.quality.models"]
+
+[[tool.importlinter.contracts]]
+name = "Suppliers layers: api > services > selectors > models"
+type = "layers"
+layers = ["apps.suppliers.api", "apps.suppliers.services", "apps.suppliers.selectors", "apps.suppliers.models"]
+
+[[tool.importlinter.contracts]]
+name = "HR layers: api > services > models"
+type = "layers"
+layers = ["apps.hr.api", "apps.hr.services", "apps.hr.models"]
+
+[[tool.importlinter.contracts]]
+name = "Maintenance layers: api > services > models"
+type = "layers"
+layers = ["apps.maintenance.api", "apps.maintenance.services", "apps.maintenance.models"]
+
+[[tool.importlinter.contracts]]
+name = "Planning layers: api > services > models"
+type = "layers"
+layers = ["apps.planning.api", "apps.planning.services", "apps.planning.models"]
+
+[[tool.importlinter.contracts]]
+name = "Quality reads no sales, customers, purchasing, manufacturing or payroll code"
+type = "forbidden"
+source_modules = ["apps.quality"]
+forbidden_modules = ["apps.sales", "apps.customers", "apps.purchasing", "apps.manufacturing", "apps.payroll", "apps.suppliers", "apps.hr", "apps.maintenance", "apps.planning"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "HR depends only on payroll's employee list and core"
+type = "forbidden"
+source_modules = ["apps.hr"]
+forbidden_modules = ["apps.sales", "apps.customers", "apps.purchasing", "apps.manufacturing", "apps.inventory", "apps.catalog", "apps.quality", "apps.suppliers", "apps.maintenance", "apps.planning"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Maintenance depends only on the asset register in accounting and core"
+type = "forbidden"
+source_modules = ["apps.maintenance"]
+forbidden_modules = ["apps.sales", "apps.customers", "apps.purchasing", "apps.manufacturing", "apps.inventory", "apps.catalog", "apps.quality", "apps.suppliers", "apps.hr", "apps.payroll", "apps.planning"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Planning is the only place manufacturing and purchasing meet"
+type = "forbidden"
+source_modules = ["apps.planning"]
+forbidden_modules = ["apps.sales", "apps.customers", "apps.payroll", "apps.quality", "apps.suppliers", "apps.hr", "apps.maintenance"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The base modules do not depend on the Step 9 modules"
+type = "forbidden"
+source_modules = ["apps.core", "apps.catalog", "apps.inventory", "apps.accounting", "apps.sales", "apps.customers", "apps.purchasing", "apps.manufacturing", "apps.payroll", "apps.reports"]
+forbidden_modules = ["apps.quality", "apps.suppliers", "apps.hr", "apps.maintenance", "apps.planning"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Documents layers: api > services > models"
+type = "layers"
+layers = ["apps.documents.api", "apps.documents.services", "apps.documents.models"]
+
+[[tool.importlinter.contracts]]
+name = "Integration layers: api > services > models"
+type = "layers"
+layers = ["apps.integration.api", "apps.integration.services", "apps.integration.models"]
+
+[[tool.importlinter.contracts]]
+name = "Datajobs layers: api > services > models"
+type = "layers"
+layers = ["apps.datajobs.api", "apps.datajobs.services", "apps.datajobs.models"]
+
+[[tool.importlinter.contracts]]
+name = "Documents and integration read only core (integration's external API may read the catalogue)"
+type = "forbidden"
+source_modules = ["apps.documents", "apps.integration"]
+forbidden_modules = ["apps.sales", "apps.customers", "apps.purchasing", "apps.manufacturing", "apps.payroll", "apps.inventory", "apps.accounting", "apps.quality", "apps.suppliers", "apps.hr", "apps.maintenance", "apps.planning", "apps.datajobs", "apps.reports"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Datajobs only calls the create services of customers, suppliers and the catalogue"
+type = "forbidden"
+source_modules = ["apps.datajobs"]
+forbidden_modules = ["apps.sales", "apps.manufacturing", "apps.payroll", "apps.inventory", "apps.accounting", "apps.quality", "apps.hr", "apps.maintenance", "apps.planning", "apps.reports", "apps.integration", "apps.documents"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The base modules do not depend on the Step 10 modules"
+type = "forbidden"
+source_modules = ["apps.core", "apps.catalog", "apps.inventory", "apps.accounting", "apps.sales", "apps.customers", "apps.purchasing", "apps.manufacturing", "apps.payroll", "apps.quality", "apps.suppliers", "apps.hr", "apps.maintenance", "apps.planning"]
+forbidden_modules = ["apps.documents", "apps.integration", "apps.datajobs"]
 allow_indirect_imports = true

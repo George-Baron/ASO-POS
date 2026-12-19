@@ -12,6 +12,7 @@ from apps.core.models.workflow import WorkflowDocument
 
 class SaleReturn(WorkflowDocument):
     WORKFLOW_TYPE = "sale_return"
+    LOCK_EXEMPT_FIELDS = WorkflowDocument.LOCK_EXEMPT_FIELDS | {"cost_total", "completed_by", "completed_at"}  # written when the refund completes
     REFUND_METHODS = [("cash", "Cash"), ("bank", "Card or bank transfer")]
 
     sale = models.ForeignKey("sales.Sale", on_delete=models.PROTECT, related_name="+")

@@ -31,7 +31,8 @@ export async function buildReceipt(sale: QueuedSale, text: ReceiptText | undefin
     lines: cart.map((l, i) => ({ name: l.variant.product_name, sku: l.variant.sku, qty: plain(l.quantity), unitPrice: format(parse(l.unitPrice ?? "0")),
       discount: parse(l.discount || "0") > 0n ? plain(l.discount) : null, net: t.lines[i].net })),
     subtotal: t.subtotal, tax: t.tax, total: t.total,
-    payments: sale.body.payments.map((p) => ({ label: METHOD_LABEL[p.method as Method] ?? p.method, amount: p.amount, reference: p.reference ?? "" })),
+    payments: [...sale.body.payments.map((p) => ({ label: METHOD_LABEL[p.method as Method] ?? p.method, amount: p.amount, reference: p.reference ?? "" })),
+      ...(sale.redeemed && sale.redeemed_value ? [{ label: "Loyalty points", amount: sale.redeemed_value, reference: `${sale.redeemed} points` }] : [])],
     change: sale.change ?? "0.0000",
   };
 }

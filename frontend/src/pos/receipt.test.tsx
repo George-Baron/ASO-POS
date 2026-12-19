@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,7 +54,18 @@ describe("receipt", () => {
     expect(screen.getByText("Thank you")).toBeInTheDocument();
     expect(screen.getByText(/Change given/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Print receipt" }));
-    expect(print).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(/COPY/)).toBeNull(); // the first print is the original
+  });
+
+  it("a second print is marked COPY and logged as a reprint", async () => {
+    vi.spyOn(window, "print").mockImplementation(() => {});
+    const { allEvents } = await import("./events");
+    render(<Receipt sale={sale()} cashier={7} onClose={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Print receipt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Print a copy" }));
+    expect(await screen.findByText(/COPY 1: NOT A NEW SALE/)).toBeInTheDocument();
+    expect((await allEvents()).filter((e) => e.event === "reprint")).toHaveLength(1);
   });
 });
 

@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 MANAGE = "customers.loyalty.manage"
 SALE_RECORDED = "sales.sale_recorded"  # event names are strings: the contract forbids importing sales
 SALE_VOIDED = "sales.sale_voided"
+POINTS_REDEEMED = "sales.points_redeemed"
 
 
 def rule(company_id: int) -> dict:
@@ -84,18 +85,30 @@ def on_sale_recorded(payload: dict) -> None:
         log.exception("loyalty earn failed for sale %s", payload.get("sale_id"))
 
 
+def on_points_redeemed(payload: dict) -> None:
+    """Take the redeemed points off the customer's balance as a negative ledger entry (never a price edit). Unlike earning, a
+    failure here stops the sale: points that are not there cannot be spent."""
+    customer = _customer(payload)
+    if customer is None:
+        raise ValidationFailure("That customer is not active in this company.", code="unknown_customer")
+    actor = User.objects.get(pk=payload["cashier_id"])
+    loyalty.post_points_system(actor=actor, customer=customer, points=-int(payload["points"]), kind="redeem", source_type="sale_redeem",
+                               source_id=str(payload["sale_id"]), memo=payload.get("receipt_no", ""))
+
+
 def on_sale_voided(payload: dict) -> None:
     """A voided sale takes back what it earned (if it earned anything). Never blocks the void."""
     try:
         if not payload.get("customer_id"):
             return
-        entry = LoyaltyEntry.objects.unscoped().filter(company_id=payload["company_id"], source_type="sale",
-                                                      source_id=str(payload["sale_id"]), kind="earn").first()
-        if entry is None:
-            return
         actor = User.objects.get(pk=payload["cashier_id"])
-        with transaction.atomic():
-            loyalty.reverse_entry_system(actor=actor, entry=entry, reason=f"Sale voided ({payload.get('reference', '')})")
+        for source_type, kind in (("sale", "earn"), ("sale_redeem", "redeem")):  # take back what it earned, give back what it spent
+            entry = LoyaltyEntry.objects.unscoped().filter(company_id=payload["company_id"], source_type=source_type,
+                                                          source_id=str(payload["sale_id"]), kind=kind).first()
+            if entry is None:
+                continue
+            with transaction.atomic():
+                loyalty.reverse_entry_system(actor=actor, entry=entry, reason=f"Sale voided ({payload.get('reference', '')})")
     except Exception:  # noqa: BLE001
         log.exception("loyalty reversal failed for sale %s", payload.get("sale_id"))
 

@@ -1,10 +1,12 @@
 import { all, clear, get, put, putMany } from "./db";
 import { normalisePhone } from "./phone";
 
+export interface Pack { id: number; name: string; code: string; factor: string; barcode: string | null; default: boolean; price: string | null }
 export interface Variant {
   id: number; sku: string; name: string; product_name: string; unit: string; kind: string;
   track_batches: boolean; track_expiry: boolean; is_active: boolean; barcodes: string[];
   price: string | null; price_list_id: number | null; vat_class?: "standard" | "zero" | "exempt";
+  allows_fraction?: boolean; packs?: Pack[]; // packs sold at the till (carton, dozen) with their own prices
 }
 export interface ReceiptText { company_name: string; branch_name: string; currency: string; header: string; footer: string }
 export interface RosterEntry { id: number; name: string; pin_hash: string }
@@ -33,6 +35,17 @@ export async function findVariants(term: string, limit = 20): Promise<Variant[]>
   return rows.filter((v) => `${v.sku} ${v.product_name} ${v.name}`.toLowerCase().includes(t)).slice(0, limit);
 }
 
+/** A scan of a pack's own barcode: the item and the pack it sells as. Checked before ordinary lookups so a carton code adds one carton. */
+export async function findPackByScan(term: string): Promise<{ variant: Variant; pack: Pack } | null> {
+  const code = term.trim();
+  if (!code) return null;
+  for (const v of (await allVariants()).filter((x) => x.is_active)) {
+    const pack = v.packs?.find((p) => p.barcode === code);
+    if (pack) return { variant: v, pack };
+  }
+  return null;
+}
+
 // --- roster + local PIN lockout ---
 export const saveRoster = async (r: Roster) => { await clear("roster"); await putMany("roster", r.cashiers); await put("meta", { valid_until: r.valid_until, fetched_at: r.fetched_at, max_discount_percent: r.max_discount_percent ?? "0", vat: r.vat, receipt: r.receipt }, "roster_meta"); };
 export const getRosterMeta = () => get<{ valid_until: string; fetched_at: string; max_discount_percent?: string; vat?: { enabled: boolean; rate: string }; receipt?: ReceiptText }>("meta", "roster_meta");
@@ -43,7 +56,7 @@ export const setLock = (l: Lock) => put("meta", l, `lock:${l.id}`);
 
 // --- customers and the loyalty rule, downloaded so a customer can be found by phone with no connection ---
 export interface TillCustomer { id: number; name: string; phone: string }
-export interface LoyaltyRule { earn_points: number; per_amount: string }
+export interface LoyaltyRule { earn_points: number; per_amount: string; value_per_point?: string; offline_daily_cap?: number }
 export const saveCustomers = async (rows: TillCustomer[], rule: LoyaltyRule) => { await clear("customers"); await putMany("customers", rows); await put("meta", rule, "loyalty_rule"); };
 export const getLoyaltyRule = () => get<LoyaltyRule>("meta", "loyalty_rule");
 export const findCustomerByPhone = async (raw: string): Promise<TillCustomer | undefined> => {

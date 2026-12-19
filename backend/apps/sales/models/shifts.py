@@ -26,6 +26,8 @@ class Shift(ScopedModel, TimeStamped):
     expected_cash = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)
     variance = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)  # counted - expected
     close_note = models.CharField(max_length=500, blank=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")  # the second person, when a variance needed one
+    variance_entry_id = models.BigIntegerField(null=True, blank=True)  # the journal entry that posted the difference
 
     class Meta:
         constraints = [
@@ -34,3 +36,25 @@ class Shift(ScopedModel, TimeStamped):
             models.CheckConstraint(condition=models.Q(opening_float__gte=0), name="shift_float_not_negative"),
         ]
         indexes = [models.Index(fields=["company", "branch", "opened_at"])]
+
+
+class CashMovement(ScopedModel, TimeStamped):
+    """Cash put in or taken out of the drawer during a shift, with the reason. Counts toward expected cash; idempotent per shift."""
+
+    SCOPE_COMPANY = "company_id"
+    SCOPE_BRANCH = "branch_id"
+    KINDS = [("in", "Cash in"), ("out", "Cash out")]
+
+    company = models.ForeignKey("core.Company", on_delete=models.PROTECT, related_name="+")
+    branch = models.ForeignKey("core.Branch", on_delete=models.PROTECT, related_name="+")
+    shift = models.ForeignKey(Shift, on_delete=models.PROTECT, related_name="movements")
+    client_move_id = models.CharField(max_length=64)
+    kind = models.CharField(max_length=3, choices=KINDS)
+    amount = models.DecimalField(max_digits=20, decimal_places=4)
+    reason = models.CharField(max_length=255)
+    moved_at = models.DateTimeField()
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["shift", "client_move_id"], name="uniq_cash_move_per_shift"),
+                       models.CheckConstraint(condition=models.Q(amount__gt=0), name="cash_move_positive")]

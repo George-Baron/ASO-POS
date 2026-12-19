@@ -53,5 +53,5 @@ it("saves the shop settings and warns when Paystack keys are missing", async () 
   await u.click(screen.getByLabelText(/Shop is open/)); await u.selectOptions(screen.getByLabelText("Sell from terminal"), "5"); await u.selectOptions(screen.getByLabelText("Post sales as"), "9");
   await u.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Saved.")).toBeInTheDocument();
-  expect(bodies[0]).toEqual({ company: 1, enabled: true, terminal: 5, service_user: 9 });
+  expect(bodies[0]).toEqual({ company: 1, enabled: true, terminal: 5, service_user: 9, delivery_income: null });
 });

@@ -49,7 +49,7 @@ class SalesOrderSerializer(serializers.ModelSerializer):
         model = SalesOrder
         fields = ["id", "company", "branch", "reference", "status", "order_date", "promised_date", "customer_id", "customer_name",
                   "customer_phone", "memo", "subtotal", "tax_total", "total", "closing_note", "quotation", "quotation_reference",
-                  "created_at", "lines"]
+                  "hold_reasons", "sales_rep", "created_at", "lines"]
         read_only_fields = fields
 
 
@@ -84,6 +84,7 @@ class SalesOrderCreateSerializer(_DocBody):
     client_key = serializers.CharField(max_length=64)
     order_date = serializers.DateField(required=False, allow_null=True, default=None)
     promised_date = serializers.DateField(required=False, allow_null=True, default=None)
+    sales_rep = serializers.IntegerField(required=False, allow_null=True, default=None)
 
 
 class ConvertSerializer(serializers.Serializer):

@@ -33,6 +33,8 @@ class Company(ScopedModel, TimeStamped):
     is_active = models.BooleanField(default=True)
     # Document types the company has explicitly declared low-risk: with no matching approval policy they are
     # auto-approved (and audited). Any other type with no matching policy is blocked (fail closed).
+    # Hours a pending approval may wait before it is escalated (in-app alert to approvers and administrators). Empty = never.
+    approval_escalation_hours = models.PositiveIntegerField(null=True, blank=True)
     auto_approve_doc_types = ArrayField(models.CharField(max_length=60), default=list, blank=True)
 
     class Meta:
@@ -50,6 +52,9 @@ class Branch(ScopedModel, TimeStamped):
     code = models.CharField(max_length=20)
     name = models.CharField(max_length=200)
     is_active = models.BooleanField(default=True)
+    # A closed branch (is_active False) refuses new transactions but keeps its history; see rbac.require_perm.
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_reason = models.CharField(max_length=300, blank=True, default="")
 
     class Meta:
         verbose_name_plural = "branches"

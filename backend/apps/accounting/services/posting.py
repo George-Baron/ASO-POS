@@ -158,3 +158,12 @@ def reverse_entry(*, actor, entry: JournalEntry, reason: str, entry_date: date |
         audit.record(action="accounting.journal.reversed", actor=actor, obj=entry,
                      extra={"reason": reason.strip()[:500], "reversal": rev.reference, "original": entry.reference})
         return rev
+
+
+def post_manual(*, actor, company: Company, branch: Branch | None, entry_date: date, memo: str, lines: list[JLine], client_key: str) -> JournalEntry:
+    """A journal typed by a person. It must balance (the engine refuses it otherwise), needs a memo, and the same client key twice gives the same entry."""
+    if not (memo or "").strip():
+        raise ValidationFailure("A manual journal needs a memo saying why.", code="memo_required")
+    if not (client_key or "").strip():
+        raise ValidationFailure("A manual journal needs a client key.", code="source_required")
+    return post_entry(actor=actor, company=company, branch=branch, entry_date=entry_date, source_type="manual", source_id=client_key.strip()[:64], memo=memo.strip(), lines=lines)
